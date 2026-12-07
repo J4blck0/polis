@@ -1,0 +1,10 @@
+{
+  "name": "Služobná pomôcka",
+  "short_name": "Pomôcka",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#14213d",
+  "theme_color": "#14213d",
+  "lang": "sk",
+  "icons": [{"src":"icons/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]
+}
