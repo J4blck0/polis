@@ -1,6 +1,6 @@
 {
-  "name": "Služobná pomôcka",
-  "short_name": "Pomôcka",
+  "name": "POLIS",
+  "short_name": "POLIS",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#14213d",
