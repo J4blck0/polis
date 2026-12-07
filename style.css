@@ -15,7 +15,7 @@
   --bg:#0c111b;--card:#161e2c;--ink:#e8ecf4;--mut:#97a2b8;--line:#263146;--soft:#1c2536;
   --navy:#0f1828;--acc:#6f9bff;--acc-ink:#0c111b;--acc-soft:#1d2b4a;
   --ok-soft:#163223;--warn-soft:#3a2a10;--bad-soft:#3c1820;--sh:none}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{touch-action:manipulation;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 button{font-family:inherit;cursor:pointer}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
