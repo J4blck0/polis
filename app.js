@@ -1,5 +1,5 @@
 // Verzia appky: zvýš pri každej zmene spolu s ?v= v index.html (inak prehliadač ukazuje staré súbory).
-const VERSION = 26;
+const VERSION = 27;
 const view = document.getElementById('view');
 const titleEl = document.getElementById('title');
 const KEY = 'lehoty.v1';
@@ -9,18 +9,8 @@ const store = {
   set(v) { mem = v; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
 };
 let mem = [];
-const IDEAS = [{"t": "Plán služieb napojiť na doručenky a spisy", "c": "Prepojenie"}, {"t": "Notifikácia: dnes je posledná služba pred koncom lehoty", "c": "Prepojenie"}, {"t": "Notifikácie pred koncom lehoty (napr. 7, 3, 1 deň)", "c": "Lehoty"}, {"t": "Doručenky vs. spisy: doplniť rozdiely (predvolené lehoty, začiatok počítania, stav doručené/nedoručené)", "c": "Lehoty"}, {"t": "Doladiť konkrétne kolónky, tlačidlá a detaily", "c": "Všeobecné"}, {"t": "Plán služieb: spraviť skutočný modul (zmeny, voľno, nadčasy, export do kalendára)", "c": "Služby"}, {"t": "Kalkulačky: promile, tolerancia rýchlosti, brzdná dráha", "c": "Moduly"}, {"t": "Zákony a pokuty: vyhľadávač vo verejných zdrojoch", "c": "Moduly"}, {"t": "Frázovník pre cudzincov so zvukom (modul odložený, pridať neskôr)", "c": "Neskôr"}, {"t": "Šablóny hlásení bez osobných údajov (modul odložený, pridať neskôr)", "c": "Neskôr"}, {"t": "Záloha a obnova dát (export/import), neskôr IndexedDB", "c": "Všeobecné"}, {"t": "Hostovať appku samostatne kvôli offline režimu a pridaniu na plochu", "c": "Všeobecné"}, {"t": "Overiť pravidlá výpočtu lehôt podľa konkrétnych predpisov", "c": "Overiť"}, {"t": "Overiť, či môžem appku používať a zdieľať v rámci služby", "c": "Overiť"},{"t":"Zmena kódu (PIN) v nastaveniach a možnosť nastaviť čas automatického zamknutia","c":"Všeobecné"},{"t":"PIN je len zámok proti zvedavým očiam; dáta v telefóne nie sú šifrované (zvážiť šifrovanie)","c":"Overiť"},{"t": "Zákony a pokuty: kategórie s počtom položiek (cestná premávka, priestupky, cudzinci, zbrane...) + hľadanie v názve, paragrafe aj texte so zvýraznením a filtrom kategórií", "c": "Inšpirácia RADIM"},{"t": "Detail položky: znenie, porušené ustanovenie, kvalifikácia, výška pokuty, správne konanie, dátum aktualizácie a vlastná poznámka", "c": "Inšpirácia RADIM"},{"t": "Knižnica: obľúbené, história, poznámky a prehľad 'Čo sa zmenilo' v zákonoch", "c": "Inšpirácia RADIM"},{"t": "Kalkulačky lehôt: odvolanie, odpor, pokuta na mieste (blokové konanie), premlčanie; tolerancia rýchlosti; kontrola dychových skúšok", "c": "Inšpirácia RADIM"},{"t": "Vlastné vyhlášky obce: vložiť text, odfotiť alebo nahrať PDF (prepis), vyhľadávať a zdieľať odkazom", "c": "Inšpirácia RADIM"},{"t": "Kvízy na precvičenie (priestupky, trestné činy, dopravné značky): chyby, XP, série dní, rebríček", "c": "Inšpirácia RADIM"},{"t": "Dopravné značky: zoznam a kvíz 'Poznaj značku' (vlastné alebo voľné obrázky, nekopírovať cudzie)", "c": "Inšpirácia RADIM"},{"t": "Zdieľanie položky odkazom, ktorý sa otvorí priamo v appke", "c": "Inšpirácia RADIM"},{"t": "Obsah zákonov brať zo Zbierky zákonov (Slov-Lex) a kontrolovať aktuálnosť; pri každej položke dátum overenia", "c": "Overiť"},{"t": "Neskopírovať RADIM: vlastný názov, dizajn, texty a ikony; inšpirovať sa len funkciami", "c": "Overiť"},{"t": "Zákony: kompletné znenia (zákon > paragraf > odsek) offline, s vyhľadávaním v celom texte", "c": "Zákony"},{"t": "Pomôcky k pokutám: karta (pokuta, postup, lehoty) s odkazom na presný paragraf v úplnom znení", "c": "Zákony"},{"t": "Postup aktualizácie zákonov: stiahnuť platné znenie zo Slov-Lexu, premeniť na dáta, zobraziť 'účinné od' a dátum overenia", "c": "Zákony"},{"t": "Plán služieb: hodiny jednotlivých služieb a mesačný súčet hodín (vrátane nadčasov)", "c": "Služby"},{"t": "Plán služieb: vlastné typy služieb (názov, farba, hodiny) a týždenný pohľad", "c": "Služby"},{"t": "Plán služieb: záloha a export do kalendára telefónu", "c": "Služby"}];
-const IKEY = 'napady.v1';
-// Fajky sa ukladajú podľa textu nápadu (nie poradia), aby sa pri vyradení položky neposunuli.
-const idone = { get() { try { return JSON.parse(localStorage.getItem(IKEY)) || {}; } catch (e) { return {}; } }, set(v) { try { localStorage.setItem(IKEY, JSON.stringify(v)); } catch (e) {} } };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-function renderNapady() {
-  const d = idone.get();
-  view.innerHTML = `<p class="note">Nápady a úlohy, nech na ne nezabudneme. · verzia ${VERSION}</p>` + IDEAS.map((x, i) =>
-    `<label class="card idea"><input type="checkbox" data-i="${i}" ${d[x.t] ? 'checked' : ''}><span><b>${esc(x.t)}</b><small>${esc(x.c)}</small></span></label>`).join('');
-  view.querySelectorAll('[data-i]').forEach(c => c.onchange = () => { const v = idone.get(); v[IDEAS[c.dataset.i].t] = c.checked; idone.set(v); });
-}
 
 // ===== Záloha a obnova =====
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -57,7 +47,7 @@ function renderZaloha() {
   <div class="card bkst ${st[0]}">${st[1]}</div>
   <div class="card">
     <b>Zálohovať</b>
-    <p class="note" style="margin:6px 0 0">Dáta (plán služieb, lehoty, poznámky, nápady) sú len v tomto prehliadači. Ak ho vymažeš alebo zmeníš telefón, stratia sa. Zálohu si ulož do súboru a odlož (napr. do cloudu alebo si ju pošli e-mailom).</p>
+    <p class="note" style="margin:6px 0 0">Dáta (plán služieb, lehoty, poznámky) sú len v tomto prehliadači. Ak ho vymažeš alebo zmeníš telefón, stratia sa. Zálohu si ulož do súboru a odlož (napr. do cloudu alebo si ju pošli e-mailom).</p>
     <button class="btn" id="bsave">Uložiť zálohu do súboru</button>
     <button class="btn sec" id="bcopy">Kopírovať zálohu ako text</button>
     <div id="bmsg" class="bmsg"></div>
@@ -97,7 +87,6 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
 const modules = {
   domov: { title: 'Služobná pomôcka', render: () => Domov.render(view, esc, { go: show, lehoty: store.get(), Lehoty, Sluzby }) },
-  napady: { title: 'Nápady a úlohy', render: renderNapady },
   zaloha: { title: 'Záloha a obnova', render: renderZaloha },
   sluzby: { title: 'Plán služieb', render: () => Sluzby.render(view, esc) },
   lehoty: { title: 'Lehoty', render: renderLehoty },
@@ -242,12 +231,10 @@ function show(m) {
   if (m !== 'domov') Domov.stop();
   titleEl.textContent = modules[m].title;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
-  document.getElementById('ideas').classList.toggle('on', m === 'napady');
   document.getElementById('bkbtn').classList.toggle('on', m === 'zaloha');
   bkDot();
   modules[m].render();
 }
-document.getElementById('ideas').onclick = () => show('napady');
 document.getElementById('bkbtn').onclick = () => show('zaloha');
 document.getElementById('tabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.m); };
 
@@ -269,14 +256,14 @@ function drawLock(msg) {
   lockEl.querySelectorAll('[data-k]').forEach(b => b.onclick = () => key(b.dataset.k));
   const f = document.getElementById('forgot');
   if (f) f.onclick = () => {
-    ask('Zabudnutý kód sa dá obnoviť len zmazaním všetkých dát v appke (plán služieb, lehoty, nápady, poznámky v zákonoch). Zmazať všetko?', 'Zmazať všetko').then(ok => { if (ok) {
+    ask('Zabudnutý kód sa dá obnoviť len zmazaním všetkých dát v appke (plán služieb, lehoty, poznámky v zákonoch). Zmazať všetko?', 'Zmazať všetko').then(ok => { if (ok) {
       pin.wipeAll(dataKeys()); mem = []; Sluzby.reset(); start();
     } });
   };
 }
 // Všetky kľúče s dátami appky. Pri novom module sem doplň jeho kľúče (inak ich „Zabudnutý kód“ nezmaže).
 // Nemazať naslepo celý localStorage: na spoločnej doméne (napr. GitHub Pages) by zmazal aj dáta iných stránok.
-function dataKeys() { return [KEY, IKEY].concat(Sluzby.KEYS, Zakony.KEYS, [Zaloha.LAST]); }
+function dataKeys() { return [KEY].concat(Sluzby.KEYS, Zakony.KEYS, [Zaloha.LAST]); }
 const backupKeys = () => dataKeys().filter(k => k !== Zaloha.LAST);   // čo ide do zálohy (bez PIN-u a dátumu zálohy)
 function bad(msg) { lockEl.classList.add('shake'); setTimeout(() => lockEl.classList.remove('shake'), 350); buf = ''; drawLock(msg); }
 async function key(k) {
