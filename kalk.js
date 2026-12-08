@@ -58,8 +58,7 @@
         <div class="cout"><output id="ko">–</output><span>${to}</span></div>
         <div class="cex" id="kx"></div>
       </div>
-      <div class="quick">${(S.dir === 'mgl' ? ['0,10', '0,25', '0,50', '0,75', '1,00'] : ['0,25', '0,50', '1,00', '1,50', '2,00']).map(v => `<button class="chipq" data-q="${v}">${v}</button>`).join('')}</div>
-      <details class="help"><summary>Ako sa počíta</summary><p>Promile = mg/l ÷ 0,48 (1 mg/l = 2,083 ‰), naopak mg/l = promile × 0,48. Výsledok je zaokrúhlený na 2 desatinné miesta; presná polovica sa zaokrúhľuje nadol, rovnako ako v prevodovej tabuľke (prevodnik.sk / tester.sk). Je to orientačný prevod: over, aký prevod a aké hranice platia podľa predpisu a pokynu.</p></details>`;
+      <div class="card f tm"><small>Opakovaná dychová skúška po 15 minútach</small><div class="tm-t" id="tmt">15:00</div><div class="tm-s" id="tms"></div><button class="btn" id="tmb">Spustiť 15 minút</button></div>`;
     back(view, esc, setTitle);
     const inp = document.getElementById('kv'), out = document.getElementById('ko'), ex = document.getElementById('kx');
     const calc = () => {
@@ -74,7 +73,35 @@
     document.getElementById('ks').onclick = () => {
       const r = out.textContent; S.dir = S.dir === 'mgl' ? 'pm' : 'mgl'; S.val = r === '–' ? '' : r; alko(view, esc, setTitle);
     };
-    view.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { inp.value = b.dataset.q; calc(); });
+    timer();
+  }
+
+  // ===== Odpočet 15 minút (opakovaná dychová skúška); beží podľa času konca, takže pokračuje aj po zamknutí telefónu =====
+  const TM = 15 * 60 * 1000;
+  let tmEnd = 0, tmHandle = null;   // tmEnd: 0 = nebeží, >0 = čas konca, <0 = už zazvonilo (mínus čas konca)
+  const hm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const mmss = ms => { const s = Math.ceil(ms / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  function beep() {
+    try { if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 400]); } catch (e) {}
+    try {
+      const A = root.AudioContext || root.webkitAudioContext; if (!A) return;
+      const c = new A(), o = c.createOscillator(), g = c.createGain();
+      o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = 0.2; o.start(); o.stop(c.currentTime + 0.6);
+    } catch (e) {}
+  }
+  function timer() {
+    clearInterval(tmHandle);
+    const t = document.getElementById('tmt'), s = document.getElementById('tms'), b = document.getElementById('tmb');
+    if (!t) return;
+    const tick = () => {
+      if (!document.getElementById('tmt')) { clearInterval(tmHandle); return; }   // obrazovka sa zmenila
+      if (tmEnd > 0 && tmEnd - Date.now() <= 0) { tmEnd = -tmEnd; beep(); }
+      if (tmEnd === 0) { t.textContent = '15:00'; t.className = 'tm-t'; s.textContent = ''; b.textContent = 'Spustiť 15 minút'; }
+      else if (tmEnd < 0) { t.textContent = '00:00'; t.className = 'tm-t done'; s.textContent = `Uplynulo 15 minút (od ${hm(-tmEnd - TM)}) – opakovať dychovú skúšku`; b.textContent = 'Vynulovať'; }
+      else { t.textContent = mmss(tmEnd - Date.now()); t.className = 'tm-t'; s.textContent = `Začiatok ${hm(tmEnd - TM)} · opakovať o ${hm(tmEnd)}`; b.textContent = 'Zrušiť odpočet'; }
+    };
+    b.onclick = () => { tmEnd = tmEnd === 0 ? Date.now() + TM : 0; tick(); };
+    tick(); tmHandle = setInterval(tick, 500);
   }
 
   // ===== Kupón autoškoly: výber po písmenách, potom správne odpovede =====

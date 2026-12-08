@@ -44,7 +44,7 @@
           <label for="pn">Názov postupu</label><input id="pn" maxlength="120" autocomplete="off" value="${esc(e.name)}">
           <label for="pt">Kroky (jeden krok na riadok)</label>
           <textarea id="pt" rows="12" placeholder="# Na mieste&#10;Zabezpečiť miesto&#10;# Písomnosti&#10;…">${esc(e.text)}</textarea>
-          <p class="note">Riadok začínajúci znakom # je nadpis časti. Nepíš sem mená ani iné osobné údaje.</p>
+          <p class="note">Riadok začínajúci znakom # je nadpis časti.</p>
         </div>
         <div class="row"><button class="btn" id="ps">Uložiť</button>${e.id ? '<button class="btn sm danger" id="pd">Zmazať</button>' : ''}</div>`;
       document.getElementById('pc').onclick = () => { S.edit = null; again(); };

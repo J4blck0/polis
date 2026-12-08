@@ -94,7 +94,7 @@
 
     // Kontakt: len odkaz mailto (bez servera a bez formulára); do správy ide len číslo verzie, žiadne dáta z appky
     const ver = typeof VERSION !== 'undefined' ? VERSION : '';
-    const mailto = `mailto:${MAIL}?subject=${encodeURIComponent('Služobná pomôcka – nahlásenie problému')}&body=${encodeURIComponent(`Popíš, čo nefunguje (nepíš osobné údaje):\n\n\n\n---\nVerzia appky: ${ver}`)}`;
+    const mailto = `mailto:${MAIL}?subject=${encodeURIComponent('Služobná pomôcka – nahlásenie problému')}&body=${encodeURIComponent(`Popíš, čo nefunguje:\n\n\n\n---\nVerzia appky: ${ver}`)}`;
     view.innerHTML = `
       <div class="card dv-hero">
         <div class="dv-time" id="dvt">${p2(now.getHours())}:${p2(now.getMinutes())}<small id="dvs">${p2(now.getSeconds())}</small></div>
@@ -112,8 +112,7 @@
       </div>
       <div class="card dv-contact"><b>Nefunguje niečo? Máš nápad?</b>
         <p>Napíš na <a href="${mailto}">${MAIL}</a></p>
-        <a class="btn sec" href="${mailto}">Napísať e-mail</a>
-        <small>Do správy nepíš osobné údaje. Appka o tebe nič neodosiela.</small></div>`;
+        <a class="btn sec" href="${mailto}">Napísať e-mail</a></div>`;
     view.querySelectorAll('[data-go]').forEach(b => b.onclick = () => ctx.go(b.dataset.go));
     // živé hodiny; po zmene dňa sa stránka prekreslí
     timer = setInterval(() => {

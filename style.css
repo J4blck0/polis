@@ -246,3 +246,4 @@ input[type=file]{padding:8px;font-size:14px}
 .chk input{width:24px;min-width:24px;height:24px;min-height:0;margin:0;accent-color:var(--acc)}
 .chk input:checked+span{color:var(--mut);text-decoration:line-through}
 .dv-contact p{margin:6px 0 0;font-size:14px}.dv-contact a:not(.btn){color:var(--acc)}.dv-contact .btn{text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}.dv-contact small{display:block;margin-top:10px;color:var(--mut);font-size:12px}
+.tm{text-align:center}.tm-t{font-size:54px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:2px;margin:6px 0}.tm-t.done{color:var(--bad)}.tm-s{min-height:20px;font-size:13px;color:var(--mut)}

@@ -1,5 +1,5 @@
 // Verzia appky: zvýš pri každej zmene spolu s ?v= v index.html (inak prehliadač ukazuje staré súbory).
-const VERSION = 42;
+const VERSION = 43;
 const view = document.getElementById('view');
 const titleEl = document.getElementById('title');
 const KEY = 'lehoty.v1';
@@ -124,8 +124,8 @@ function ask(text, ok) {
 let sub = 'doruc';
 const LS = { mode: '14', ext: null, form: false, draft: null };   // vybraná lehota vo formulári doručenky; id spisu s otvoreným predĺžením
 const SUB = {
-  doruc: { label: 'Doručenky', name: 'Názov písomnosti / číslo doručenky (bez osobných údajov)', ph: 'napr. Rozhodnutie č. 12/2026', date: 'Dátum pridelenia' },
-  spisy: { label: 'Spisy', name: 'Číslo spisu (bez osobných údajov)', ph: 'napr. ČVS: ORP-123/2026', date: 'Dátum pridelenia spisu' }
+  doruc: { label: 'Doručenky', name: 'Názov písomnosti / číslo doručenky', ph: 'napr. Rozhodnutie č. 12/2026', date: 'Dátum pridelenia' },
+  spisy: { label: 'Spisy', name: 'Číslo spisu', ph: 'napr. ČVS: ORP-123/2026', date: 'Dátum pridelenia spisu' }
 };
 const DMODES = [['14', '14 dní'], ['10', '10 dní'], ['obratom', 'Obratom'], ['datum', 'Do dátumu'], ['ine', 'Iný počet dní']];
 const DSTATES = [['vyb', 'Vybavujem'], ['dor', 'Doručená'], ['ned', 'Nedoručená']];
@@ -164,8 +164,7 @@ function renderLehoty() {
     <button class="btn" id="add">Uložiť</button>
   </div>` : `<button class="btn ghost-add" id="fo">+ ${sub === 'doruc' ? 'Nová doručenka' : 'Nový spis'}</button>`}
   <div id="list">${open.length ? open.map(card).join('') : `<div class="empty-st">Žiadne otvorené ${sub === 'doruc' ? 'doručenky' : 'spisy'}.</div>`}</div>
-  ${closed.length ? `<details class="closed"><summary>${sub === 'doruc' ? 'Vybavené doručenky' : 'Vybavené spisy'} (${closed.length})</summary>${closed.map(card).join('')}</details>` : ''}
-  <details class="help"><summary>Ako sa počíta lehota</summary><p>Lehota sa počíta v kalendárnych dňoch a <b>deň pridelenia sa ráta ako prvý deň</b> (pridelené 1.12. na 14 dní = koniec 14.12.). Neposúva sa cez víkend ani sviatok. „Posledná služba“ je posledný deň s Dennou, Nočnou alebo 8-hodinovou službou pred koncom lehoty; ak to nie je denná, ukáže sa aj posledná denná. Vždy over podľa platného predpisu a pokynu.</p></details>`;
+  ${closed.length ? `<details class="closed"><summary>${sub === 'doruc' ? 'Vybavené doručenky' : 'Vybavené spisy'} (${closed.length})</summary>${closed.map(card).join('')}</details>` : ''}`;
 
   const $ = id => document.getElementById(id), rer = () => renderLehoty();
   const upd = (id, fn) => { const arr = store.get(), it = arr.find(x => x.id == id); if (it) { fn(it); store.set(arr); } rer(); };

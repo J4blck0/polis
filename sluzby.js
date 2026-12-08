@@ -169,7 +169,7 @@
     if (P.step === '8') {
       body = `<p class="sq">8-hodinová – o čo ide?</p>
       <div class="pgrid">${SUB8.map(s => `<button class="pbtn alt ${(e.t === '8' && e.sub === s.id) || P.sub8 === s.id ? 'cur' : ''}" data-s8="${s.id}">${s.name}</button>`).join('')}</div>
-      ${P.sub8 === 'X' ? `<div class="row"><input id="s8t" maxlength="30" placeholder="napr. školenie (bez osobných údajov)" value="${esc(e.t === '8' && e.sub === 'X' ? e.subTxt || '' : '')}"><button class="btn sm pri" id="s8ok" style="flex:none">OK</button></div>` : ''}
+      ${P.sub8 === 'X' ? `<div class="row"><input id="s8t" maxlength="30" placeholder="napr. školenie" value="${esc(e.t === '8' && e.sub === 'X' ? e.subTxt || '' : '')}"><button class="btn sm pri" id="s8ok" style="flex:none">OK</button></div>` : ''}
       <button class="btn sm wide" id="bk8">‹ Späť na výber služby</button>`;
     } else {
       body = `<div class="pgrid">
@@ -188,7 +188,7 @@
         <button class="btn" id="usetime">Použiť čas</button></div>`
       : P.panel === 'extra' ? `<div class="mre">
         <div class="row"><div><label for="ot">Nadčas (hodiny)</label><input id="ot" inputmode="decimal" autocomplete="off" value="${e.ot ? String(e.ot).replace('.', ',') : ''}" placeholder="0"></div>
-        <div><label for="nt">Poznámka</label><input id="nt" maxlength="80" value="${esc(e.n || '')}" placeholder="bez osobných údajov"></div></div>
+        <div><label for="nt">Poznámka</label><input id="nt" maxlength="80" value="${esc(e.n || '')}"></div></div>
         <button class="btn" id="useextra">Uložiť</button></div>` : '';
     return `<div class="modal" id="md"><div class="sheet">
       <div class="shh"><b>${WDLONG[dt.getUTCDay()]} ${d}. ${S.m + 1}. ${S.y}</b><button class="icon" id="sx" aria-label="Zavrieť">✕</button></div>

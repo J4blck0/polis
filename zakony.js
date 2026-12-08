@@ -168,8 +168,7 @@
       </div>
       ${browsing ? `<div class="grid">${CATEGORIES.map(c => `<button class="card cat" data-cat="${c.id}"><span>${c.icon}</span><b>${c.name}</b><small>${laws(c.id).length ? laws(c.id).map(l => `${esc(l.num)} ${esc(l.name)}`).join('<br>') : pl(count(c.id))}</small></button>`).join('')}</div>` : ''}
       ${S.cat && !S.q && laws(S.cat).length ? laws(S.cat).map(l => `<button class="card res law" data-open="${l.id}"><b>📖 Zákon</b><small>${esc(l.title)}</small><em>znenie sa doplní</em></button>`).join('') : ''}
-      ${browsing ? '' : (list.length ? list.map(i => `<button class="card res" data-open="${i.id}"><b>${highlight(i.title, S.q, esc)}</b><small>${highlight(i.provision || '', S.q, esc)}</small>${i.kind === 'sad' ? '' : i.kind === 'law' ? '<em>znenie sa doplní</em>' : i.verified ? '' : '<em>neoverené</em>'}</button>`).join('') : (S.cat && !S.q && laws(S.cat).length ? '<p class="note">Jednotlivé paragrafy a priestupky tohto zákona sa budú pridávať postupne.</p>' : '<p class="note">Nič sa nenašlo.</p>'))}
-      <p class="note">Ukážka štruktúry. Znenia a pokuty sa dopĺňajú zo Zbierky zákonov a pri každej položke bude dátum overenia. Sadzobník pokút je zo súboru ${esc(SAD.version)}.</p>`;
+      ${browsing ? '' : (list.length ? list.map(i => `<button class="card res" data-open="${i.id}"><b>${highlight(i.title, S.q, esc)}</b><small>${highlight(i.provision || '', S.q, esc)}</small>${i.kind === 'sad' ? '' : i.kind === 'law' ? '<em>znenie sa doplní</em>' : i.verified ? '' : '<em>neoverené</em>'}</button>`).join('') : (S.cat && !S.q && laws(S.cat).length ? '<p class="note">Jednotlivé paragrafy a priestupky tohto zákona sa budú pridávať postupne.</p>' : '<p class="note">Nič sa nenašlo.</p>'))}`;
 
     const q = document.getElementById('zq');
     q.oninput = () => { S.q = q.value; const pos = q.selectionStart; api.render(view, esc); const n = document.getElementById('zq'); n.focus(); n.setSelectionRange(pos, pos); };
