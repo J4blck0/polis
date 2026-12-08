@@ -1,5 +1,5 @@
 // Verzia appky: zvýš pri každej zmene spolu s ?v= v index.html (inak prehliadač ukazuje staré súbory).
-const VERSION = 29;
+const VERSION = 30;
 const view = document.getElementById('view');
 const titleEl = document.getElementById('title');
 const KEY = 'lehoty.v1';
@@ -86,7 +86,7 @@ function renderZaloha() {
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}   // požiada prehliadač, aby dáta nemazal sám
 
 const modules = {
-  domov: { title: 'POLIS', render: () => Domov.render(view, esc, { go: show, lehoty: store.get(), Lehoty, Sluzby }) },
+  domov: { title: 'Služobná pomôcka', render: () => Domov.render(view, esc, { go: show, lehoty: store.get(), Lehoty, Sluzby }) },
   zaloha: { title: 'Záloha a obnova', render: renderZaloha },
   sluzby: { title: 'Plán služieb', render: () => Sluzby.render(view, esc) },
   lehoty: { title: 'Lehoty', render: renderLehoty },
@@ -292,7 +292,7 @@ function lock() { buf = ''; first = ''; mode = pin.hasPin() ? 'enter' : 'setup1'
 const splashEl = document.getElementById('splash');
 function splash() {
   splashEl.hidden = false;
-  splashEl.innerHTML = `<img src="icons/icon.svg" alt=""><h1>POLIS</h1><p>Zákony · Lehoty · Služby</p><button class="btn" id="enter">Vstúpiť</button><small class="ver">verzia ${VERSION}</small>`;
+  splashEl.innerHTML = `<img src="icons/icon.svg" alt=""><h1>Služobná pomôcka</h1><p>Zákony · Lehoty · Služby</p><button class="btn" id="enter">Vstúpiť</button><small class="ver">verzia ${VERSION}</small>`;
   document.getElementById('enter').onclick = () => { splashEl.hidden = true; splashEl.innerHTML = ''; if (PIN_ON) lock(); };
 }
 function start() { lockEl.hidden = true; show('domov'); splash(); }
