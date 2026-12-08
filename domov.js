@@ -63,7 +63,6 @@
     { m: 'zakony', name: 'Zákony', desc: 'Pokuty a sadzobník', icon: '<path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/>' },
     { m: 'kalk', name: 'Pomôcky', desc: 'Prevody a výpočty', icon: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>' }
   ];
-  const MAIL = 'info@sluzobnapomocka.sk';
   let timer = null;
 
   // ctx: { go(modul), lehoty: pole uložených lehôt, Lehoty, Sluzby }
@@ -92,9 +91,6 @@
     const men = root.Meniny && root.Meniny[mk(now)], menT = root.Meniny && root.Meniny[mk(tom)];   // 29. 2. v kalendári nie je
     const menCard = men || menT ? `<div class="dv-line"><b>Meniny</b><span>${men ? esc(men) : '–'}${menT ? `<br><small>zajtra: ${esc(menT)}</small>` : ''}</span></div>` : '';
 
-    // Kontakt: len odkaz mailto (bez servera a bez formulára); do správy ide len číslo verzie, žiadne dáta z appky
-    const ver = typeof VERSION !== 'undefined' ? VERSION : '';
-    const mailto = `mailto:${MAIL}?subject=${encodeURIComponent('Služobná pomôcka – nahlásenie problému')}&body=${encodeURIComponent(`Popíš, čo nefunguje:\n\n\n\n---\nVerzia appky: ${ver}`)}`;
     view.innerHTML = `
       <div class="card dv-hero">
         <div class="dv-time" id="dvt">${p2(now.getHours())}:${p2(now.getMinutes())}<small id="dvs">${p2(now.getSeconds())}</small></div>
@@ -109,10 +105,7 @@
         ${menCard}
         ${nh ? `<div class="dv-line"><b>Najbližší sviatok</b><span>${esc(nh.name)}<br><small>${L.fmtD(nh.t)} · ${dniText(Math.round((nh.t - T) / DAYMS))}</small></span></div>` : ''}
         ${sunCard}
-      </div>
-      <div class="card dv-contact"><b>Nefunguje niečo alebo máš nápad, čo pridať?</b>
-        <p>Napíš na <a href="${mailto}">${MAIL}</a></p>
-        <a class="btn sec" href="${mailto}">Napísať e-mail</a></div>`;
+      </div>`;
     view.querySelectorAll('[data-go]').forEach(b => b.onclick = () => ctx.go(b.dataset.go));
     // živé hodiny; po zmene dňa sa stránka prekreslí
     timer = setInterval(() => {

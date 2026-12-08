@@ -1,5 +1,5 @@
 // Verzia appky: zvýš pri každej zmene spolu s ?v= v index.html (inak prehliadač ukazuje staré súbory).
-const VERSION = 46;
+const VERSION = 47;
 const view = document.getElementById('view');
 const titleEl = document.getElementById('title');
 const KEY = 'lehoty.v1';
@@ -37,6 +37,9 @@ async function saveFile(name, text) {   // vráti true, ak sa súbor uložil
     return true;
   } catch (e) { return false; }
 }
+const MAIL = 'info@sluzobnapomocka.sk';
+// Kontakt: len odkaz mailto (bez servera a bez formulára); do správy ide len číslo verzie, žiadne dáta z appky
+const mailto = () => `mailto:${MAIL}?subject=${encodeURIComponent('Služobná pomôcka – nahlásenie problému')}&body=${encodeURIComponent(`Popíš, čo nefunguje:\n\n\n\n---\nVerzia appky: ${VERSION}`)}`;
 function renderNastavenia() {
   const on = pin.hasPin(), s = lockSecs();
   view.innerHTML = `
@@ -47,6 +50,11 @@ function renderNastavenia() {
     <label for="pcas">Zamknúť po</label>
     <select id="pcas">${[[10, '10 sekundách na pozadí'], [60, '1 minúte na pozadí'], [300, '5 minútach na pozadí'], [900, '15 minútach na pozadí']].map(([v, t]) => `<option value="${v}"${v === s ? ' selected' : ''}>${t}</option>`).join('')}</select>` : '<button class="btn" id="pon">Zapnúť PIN</button>'}
     <p class="note">PIN je len zámok proti zvedavým očiam, dáta v telefóne nie sú šifrované. Ak ho zabudneš, dá sa obnoviť len zmazaním všetkých dát v appke, preto si rob zálohy.</p>
+  </div>
+  <div class="card">
+    <b>Nefunguje niečo alebo máš nápad, čo pridať?</b>
+    <p class="note" style="margin:6px 0 0">Napíš na <a href="${mailto()}" style="color:var(--acc)">${MAIL}</a></p>
+    <a class="btn sec" href="${mailto()}" style="text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center">Napísať e-mail</a>
   </div>
   <p class="note">Verzia appky ${VERSION}.</p>`;
   const again = () => { syncLockBtn(); renderNastavenia(); };
