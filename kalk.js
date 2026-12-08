@@ -23,6 +23,7 @@
   // ===== zobrazenie =====
   const ico = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const TOOLS = [
+    { id: 'kupon', name: 'Kupón autoškoly', desc: 'Kontrola kupónu starého testu podľa prvých písmen', icon: ico('<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/>'), render: kupon },
     { id: 'alko', name: 'Prevod mg/l ↔ promile', desc: 'Dychová skúška na promile a späť', icon: ico('<path d="M8 3h8M9 3v5.5L5.5 18a2 2 0 0 0 1.9 2.8h9.2a2 2 0 0 0 1.9-2.8L15 8.5V3M7 14h10"/>'), render: alko }
   ];
   // Pripravované pomôcky (len zoznam, nič nepočítajú). Pred pridaním overiť podľa predpisu.
@@ -74,6 +75,32 @@
       const r = out.textContent; S.dir = S.dir === 'mgl' ? 'pm' : 'mgl'; S.val = r === '–' ? '' : r; alko(view, esc, setTitle);
     };
     view.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { inp.value = b.dataset.q; calc(); });
+  }
+
+  // ===== Kupón autoškoly: výber po písmenách, potom správne odpovede =====
+  function kupon(view, esc, setTitle) {
+    const K = root.Kupon;
+    S.kp = S.kp || [];
+    const m = K.match(S.kp), done = m.length === 1 || S.kp.length === 4;
+    const picked = S.kp.length ? `<div class="kp-picked">${S.kp.map(l => `<b>${esc(l)}</b>`).join('')}${done ? '' : '<i>…</i>'}</div>` : '';
+    let body;
+    if (done && m.length) {
+      const c = m[0];
+      body = `<div class="card f"><small>Kupón</small><div class="kp-code">${esc(c.code)}</div></div>
+        <div class="card f"><small>Správne odpovede</small><div class="kp-ans">${K.groups(c.ans).map((g, gi) => `<div class="kp-g">${g.map((l, i) => { const n = K.GROUPS.slice(0, gi).reduce((s, x) => s + x, 0) + i + 1; return `<span class="kp-c"><em>${n}</em><b>${l}</b></span>`; }).join('')}</div>`).join('')}</div></div>`;
+    } else {
+      const o = K.options(S.kp), ord = ['prvé', 'druhé', 'tretie', 'štvrté'][S.kp.length];
+      body = `<div class="card f"><small>Vyber ${ord} písmeno kupónu</small><div class="kp-opts">${o.map(x => `<button class="chipq" data-l="${esc(x.letter)}">${esc(x.letter)}<sup>${x.n}</sup></button>`).join('')}</div>
+        <p class="note" style="margin:8px 0 0">Zostáva ${m.length} ${m.length === 1 ? 'kupón' : m.length < 5 ? 'kupóny' : 'kupónov'}.</p></div>`;
+    }
+    view.innerHTML = `<button class="btn sm" id="kb">‹ Pomôcky</button>
+      <p class="note">Písmená sú prvé písmená prvých štyroch otázok v teste („Ch“ je jedno písmeno).</p>${picked}${body}
+      <div class="row">${S.kp.length ? '<button class="btn sm" id="kback">← Späť o písmeno</button><button class="btn sm" id="kreset">Od začiatku</button>' : ''}</div>`;
+    back(view, esc, setTitle);
+    view.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { S.kp.push(b.dataset.l); kupon(view, esc, setTitle); });
+    const bk = document.getElementById('kback'), rs = document.getElementById('kreset');
+    if (bk) bk.onclick = () => { S.kp.pop(); kupon(view, esc, setTitle); };
+    if (rs) rs.onclick = () => { S.kp = []; kupon(view, esc, setTitle); };
   }
 
   root.Kalk = api;

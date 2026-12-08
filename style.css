@@ -223,3 +223,17 @@ input[type=file]{padding:8px;font-size:14px}
 .splash p{margin:0 0 26px;color:#9db8ff;font-size:14px}
 .splash .btn{width:min(280px,80vw);margin-top:0;background:#fff;color:var(--navy);font-size:17px}
 .splash .ver{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));font-size:11px;opacity:.5}
+
+/* Kupón autoškoly */
+.kp-picked{display:flex;gap:6px;align-items:center;margin:0 0 10px}
+.kp-picked b{min-width:40px;text-align:center;padding:8px 10px;border-radius:10px;background:var(--acc);color:var(--acc-ink);font-size:18px}
+.kp-picked i{color:var(--mut);font-style:normal;font-size:20px}
+.kp-opts{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.kp-opts .chipq{min-width:64px;min-height:56px;font-size:24px;font-weight:700;position:relative}
+.kp-opts sup{position:absolute;top:4px;right:6px;font-size:11px;font-weight:600;color:var(--mut)}
+.kp-code{font-size:30px;font-weight:800;letter-spacing:2px;margin-top:2px}
+.kp-ans{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.kp-g{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.kp-c{display:flex;flex-direction:column;align-items:center;min-width:0;padding:4px 2px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
+.kp-c em{font-style:normal;font-size:11px;color:var(--mut)}
+.kp-c b{font-size:22px;line-height:1.1}
