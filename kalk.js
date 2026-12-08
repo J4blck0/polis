@@ -23,6 +23,7 @@
   // ===== zobrazenie =====
   const ico = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const TOOLS = [
+    { id: 'postupy', name: 'Postupy', icon: ico('<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8.5l1.2 1.2 2.3-2.4M8.5 14l1.2 1.2 2.3-2.4M14 9h2M14 14.6h2"/>'), render: (v, e, s) => root.Postupy.render(v, e, s, () => { root.Postupy.home(); S.tool = ''; api.render(v, e, s); }) },
     { id: 'pzp', name: 'Overenie PZP (skp.sk)', desc: 'Vyhľadať poistiteľa vozidla a overiť platnosť PZP · otvorí web', href: 'https://www.skp.sk/vyhladat-poistovatela-vozidla-a-overit-platnost-pzp/', icon: ico('<path d="M12 3l7 2.6v5.4c0 4.4-3 7.8-7 9-4-1.2-7-4.6-7-9V5.6z"/><path d="M9 11.8l2.2 2.2L15.5 9.6"/>') },
     { id: 'tech', name: 'Pomôcka na technický test', desc: 'Správne odpovede 1. až 5. testu', icon: ico('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>'), render: tech },
     { id: 'kupon', name: 'Pomôcka na kupón', desc: 'Kontrola kupónu starého testu podľa prvých písmen', icon: ico('<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/>'), render: kupon },
@@ -31,7 +32,7 @@
   // Pripravované pomôcky (len zoznam, nič nepočítajú). Pred pridaním overiť podľa predpisu.
   const S = { tool: '', dir: 'mgl', val: '' };   // dir: 'mgl' = zadávam mg/l, 'pm' = zadávam promile
 
-  api.home = () => { S.tool = ''; };
+  api.home = () => { S.tool = ''; root.Postupy && root.Postupy.home(); };
   api.render = function (view, esc, setTitle) {
     const t = TOOLS.find(x => x.id === S.tool);
     if (t) { setTitle && setTitle(t.name); return t.render(view, esc, setTitle); }

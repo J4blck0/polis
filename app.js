@@ -1,5 +1,5 @@
 // Verzia appky: zvýš pri každej zmene spolu s ?v= v index.html (inak prehliadač ukazuje staré súbory).
-const VERSION = 41;
+const VERSION = 42;
 const view = document.getElementById('view');
 const titleEl = document.getElementById('title');
 const KEY = 'lehoty.v1';
@@ -277,7 +277,7 @@ function drawLock(msg) {
 }
 // Všetky kľúče s dátami appky. Pri novom module sem doplň jeho kľúče (inak ich „Zabudnutý kód“ nezmaže).
 // Nemazať naslepo celý localStorage: na spoločnej doméne (napr. GitHub Pages) by zmazal aj dáta iných stránok.
-function dataKeys() { return [KEY].concat(Sluzby.KEYS, Zakony.KEYS, [Zaloha.LAST]); }
+function dataKeys() { return [KEY].concat(Sluzby.KEYS, Zakony.KEYS, Postupy.KEYS, [Zaloha.LAST]); }
 const backupKeys = () => dataKeys().filter(k => k !== Zaloha.LAST);   // čo ide do zálohy (bez PIN-u a dátumu zálohy)
 function bad(msg) { lockEl.classList.add('shake'); setTimeout(() => lockEl.classList.remove('shake'), 350); buf = ''; drawLock(msg); }
 async function key(k) {
