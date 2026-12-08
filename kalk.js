@@ -28,7 +28,6 @@
     { id: 'alko', name: 'Prevod mg/l ↔ promile', desc: 'Dychová skúška na promile a späť', icon: ico('<path d="M8 3h8M9 3v5.5L5.5 18a2 2 0 0 0 1.9 2.8h9.2a2 2 0 0 0 1.9-2.8L15 8.5V3M7 14h10"/>'), render: alko }
   ];
   // Pripravované pomôcky (len zoznam, nič nepočítajú). Pred pridaním overiť podľa predpisu.
-  const SOON = ['Tolerancia rýchlosti', 'Brzdná dráha', 'Lehoty: odvolanie, odpor, premlčanie'];
   const S = { tool: '', dir: 'mgl', val: '' };   // dir: 'mgl' = zadávam mg/l, 'pm' = zadávam promile
 
   api.home = () => { S.tool = ''; };
@@ -37,9 +36,7 @@
     if (t) { setTitle && setTitle(t.name); return t.render(view, esc, setTitle); }
     setTitle && setTitle('Pomôcky');
     view.innerHTML = `
-      <div class="tools">${TOOLS.map(x => `<button class="card tool" data-tool="${x.id}"><span class="ti">${x.icon}</span><span><b>${x.name}</b><small>${x.desc}</small></span><span class="chev">›</span></button>`).join('')}</div>
-      <p class="note" style="margin-top:18px">Pripravujeme</p>
-      ${SOON.map(n => `<div class="card tool off"><span class="ti">${ico('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>')}</span><span><b>${n}</b><small>čoskoro</small></span></div>`).join('')}`;
+      <div class="tools">${TOOLS.map(x => `<button class="card tool" data-tool="${x.id}"><span class="ti">${x.icon}</span><span><b>${x.name}</b><small>${x.desc}</small></span><span class="chev">›</span></button>`).join('')}</div>`;
     view.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { S.tool = b.dataset.tool; api.render(view, esc, setTitle); });
   };
 
@@ -91,8 +88,7 @@
         <div class="card f"><small>Správne odpovede</small><div class="kp-ans">${K.groups(c.ans).map((g, gi) => `<div class="kp-g">${g.map((l, i) => { const n = K.GROUPS.slice(0, gi).reduce((s, x) => s + x, 0) + i + 1; return `<span class="kp-c"><em>${n}</em><b>${l}</b></span>`; }).join('')}</div>`).join('')}</div></div>`;
     } else {
       const o = K.options(S.kp), ord = ['prvé', 'druhé', 'tretie', 'štvrté'][S.kp.length];
-      body = `<div class="card f"><small>Vyber ${ord} písmeno kupónu</small><div class="kp-opts">${o.map(x => `<button class="chipq" data-l="${esc(x.letter)}">${esc(x.letter)}<sup>${x.n}</sup></button>`).join('')}</div>
-        <p class="note" style="margin:8px 0 0">Zostáva ${m.length} ${m.length === 1 ? 'kupón' : m.length < 5 ? 'kupóny' : 'kupónov'}.</p></div>`;
+      body = `<div class="card f"><small>Vyber ${ord} písmeno testu</small><div class="kp-opts">${o.map(x => `<button class="chipq" data-l="${esc(x.letter)}">${esc(x.letter)}<sup>${x.n}</sup></button>`).join('')}</div></div>`;
     }
     view.innerHTML = `<button class="btn sm" id="kb">‹ Pomôcky</button>
       <p class="note">Písmená sú prvé písmená prvých štyroch otázok v teste („Ch“ je jedno písmeno).</p>${picked}${body}

@@ -1,5 +1,5 @@
 // Verzia appky: zvýš pri každej zmene spolu s ?v= v index.html (inak prehliadač ukazuje staré súbory).
-const VERSION = 39;
+const VERSION = 40;
 const view = document.getElementById('view');
 const titleEl = document.getElementById('title');
 const KEY = 'lehoty.v1';
@@ -317,7 +317,7 @@ let gateFails = 0, gateUntil = 0;
 function gate(done) {
   splashEl.hidden = false;
   splashEl.innerHTML = `<img src="icons/icon.svg" alt=""><h1>Služobná pomôcka</h1><p>Zadaj pozvánkový kód</p>
-    <input id="gcode" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Kód" style="width:min(280px,80vw);text-align:center;font-size:20px;letter-spacing:2px">
+    <input id="gcode" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Kód" style="width:min(280px,80vw);text-align:center;font-size:20px;letter-spacing:2px">
     <div class="msg" id="gmsg"></div><button class="btn" id="gok">Pokračovať</button><small class="ver">verzia ${VERSION}</small>`;
   const inp = document.getElementById('gcode'), msg = document.getElementById('gmsg');
   const go = () => {
