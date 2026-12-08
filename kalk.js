@@ -23,6 +23,7 @@
   // ===== zobrazenie =====
   const ico = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const TOOLS = [
+    { id: 'pzp', name: 'Overenie PZP (skp.sk)', desc: 'Vyhľadať poistiteľa vozidla a overiť platnosť PZP · otvorí web', href: 'https://www.skp.sk/vyhladat-poistovatela-vozidla-a-overit-platnost-pzp/', icon: ico('<path d="M12 3l7 2.6v5.4c0 4.4-3 7.8-7 9-4-1.2-7-4.6-7-9V5.6z"/><path d="M9 11.8l2.2 2.2L15.5 9.6"/>') },
     { id: 'tech', name: 'Pomôcka na technický test', desc: 'Správne odpovede 1. až 5. testu', icon: ico('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>'), render: tech },
     { id: 'kupon', name: 'Pomôcka na kupón', desc: 'Kontrola kupónu starého testu podľa prvých písmen', icon: ico('<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/>'), render: kupon },
     { id: 'alko', name: 'Prevod mg/l ↔ promile', desc: 'Dychová skúška na promile a späť', icon: ico('<path d="M8 3h8M9 3v5.5L5.5 18a2 2 0 0 0 1.9 2.8h9.2a2 2 0 0 0 1.9-2.8L15 8.5V3M7 14h10"/>'), render: alko }
@@ -36,7 +37,7 @@
     if (t) { setTitle && setTitle(t.name); return t.render(view, esc, setTitle); }
     setTitle && setTitle('Pomôcky');
     view.innerHTML = `
-      <div class="tools">${TOOLS.map(x => `<button class="card tool" data-tool="${x.id}"><span class="ti">${x.icon}</span><span><b>${x.name}</b><small>${x.desc}</small></span><span class="chev">›</span></button>`).join('')}</div>`;
+      <div class="tools">${TOOLS.map(x => x.href ? `<a class="card tool" href="${x.href}" target="_blank" rel="noopener noreferrer"><span class="ti">${x.icon}</span><span><b>${x.name}</b></span><span class="chev">↗</span></a>` : `<button class="card tool" data-tool="${x.id}"><span class="ti">${x.icon}</span><span><b>${x.name}</b></span><span class="chev">›</span></button>`).join('')}</div>`;
     view.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { S.tool = b.dataset.tool; api.render(view, esc, setTitle); });
   };
 

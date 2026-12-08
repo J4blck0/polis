@@ -145,6 +145,7 @@ mark{background:#ffe27a;color:#000;border-radius:3px;padding:0 1px}
 
 /* kalkulačky */
 .card.tool{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:var(--ink);font:inherit;margin-bottom:8px}
+a.card.tool{text-decoration:none}
 .tool .ti{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;background:var(--acc-soft);color:var(--acc)}
 .tool b{display:block;font-size:16px}.tool small{color:var(--mut);font-size:13px}.tool .chev{margin-left:auto;font-size:24px;color:var(--mut)}
 .tool.off{opacity:.55;box-shadow:none}.tool.off .ti{background:var(--soft);color:var(--mut)}

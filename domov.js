@@ -44,7 +44,15 @@
   const dniText = n => n === 0 ? 'dnes' : n === 1 ? 'zajtra' : n >= 2 && n <= 4 ? `o ${n} dni` : `o ${n} dní`;
   const LAT = 48.7, LON = 19.15;   // stred Slovenska (orientačne)
 
-  const api = { dayOfYear, isoWeek, utcOffset, sunTimes, hm, dur, dniText, DAYS, MONTHS, LAT, LON };
+  // Nezaplatenka (bloková pokuta nezaplatená na mieste): vykonateľnosť 15 dní, DNES SA RÁTA AKO 1. DEŇ (zadávateľ).
+  // Ak 15. deň vyjde na víkend alebo sviatok, posúva sa na najbližší pracovný deň.
+  const NEZAPL_DNI = 15;
+  function nezaplatenka(T, L) {
+    let t = T + (NEZAPL_DNI - 1) * DAYMS;
+    while (L.isOff(t)) t += DAYMS;
+    return t;
+  }
+  const api = { nezaplatenka, dayOfYear, isoWeek, utcOffset, sunTimes, hm, dur, dniText, DAYS, MONTHS, LAT, LON };
   if (typeof module !== 'undefined') { module.exports = api; return; }
 
   // ===== zobrazenie =====
@@ -65,6 +73,8 @@
     const T = L.todayUTC(), isoOf = t => new Date(t).toISOString().slice(0, 10);
 
     const hol = L.holidayName(T), nh = L.nextHoliday(T + (hol ? DAYMS : 0));
+    const nzT = nezaplatenka(T, L), nzShift = nzT !== T + (NEZAPL_DNI - 1) * DAYMS;
+    const nzpCard = `<div class="dv-line"><b>Vykonateľnosť BP</b><span>${L.fmtD(nzT)}${L.fmt(nzT).split('.')[2]}<br><small>15 dní od dnes${nzShift ? ' · posun na pracovný deň' : ''}</small></span></div>`;
     const svc = off => { const e = S.getDay(isoOf(T + off * DAYMS)); return e && e.t ? S.label(e) : null; };
     const svcRow = (lab, v, off) => `<div class="dv-sv"><small>${lab}</small><b>${v ? esc(v) : '<span class="muted">nezadané</span>'}</b></div>`;
 
@@ -85,7 +95,7 @@
       <div class="card dv-hero">
         <div class="dv-time" id="dvt">${p2(now.getHours())}:${p2(now.getMinutes())}<small id="dvs">${p2(now.getSeconds())}</small></div>
         <div class="dv-date">${DAYS[now.getDay()][0].toUpperCase() + DAYS[now.getDay()].slice(1)} ${d}. ${MONTHS[mo]} ${y}</div>
-        <div class="dv-sub">${isoWeek(y, mo, d)}. týždeň · ${dayOfYear(y, mo, d)}. deň v roku${hol ? `<br><b class="hol">Sviatok: ${esc(hol)}</b>` : [0, 6].includes(now.getDay()) ? '<br>víkend' : ''}</div>
+        <div class="dv-sub">${isoWeek(y, mo, d)}. týždeň (${isoWeek(y, mo, d) % 2 ? 'nepárny' : 'párny'}) · ${dayOfYear(y, mo, d)}. deň v roku${hol ? `<br><b class="hol">Sviatok: ${esc(hol)}</b>` : [0, 6].includes(now.getDay()) ? '<br>víkend' : ''}</div>
       </div>
       <div class="dv-tiles">${TILES.map(t => `<button class="card dv-tile" data-go="${t.m}">${ico(t.icon)}<b>${t.name}</b><small>${t.desc}</small></button>`).join('')}</div>
       <div class="card dv-info">
@@ -93,6 +103,7 @@
         ${lehotaCard}
         ${nh ? `<div class="dv-line"><b>Najbližší sviatok</b><span>${esc(nh.name)}<br><small>${L.fmtD(nh.t)} · ${dniText(Math.round((nh.t - T) / DAYMS))}</small></span></div>` : ''}
         ${menCard}
+        ${nzpCard}
         ${sunCard}
       </div>`;
     view.querySelectorAll('[data-go]').forEach(b => b.onclick = () => ctx.go(b.dataset.go));
