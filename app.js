@@ -1,5 +1,5 @@
 // Verzia appky: zvýš pri každej zmene spolu s ?v= v index.html (inak prehliadač ukazuje staré súbory).
-const VERSION = 38;
+const VERSION = 39;
 const view = document.getElementById('view');
 const titleEl = document.getElementById('title');
 const KEY = 'lehoty.v1';
@@ -312,7 +312,24 @@ function splash() {
   splashEl.innerHTML = `<img src="icons/icon.svg" alt=""><h1>Služobná pomôcka</h1><p>Zákony · Lehoty · Služby</p><button class="btn" id="enter">Vstúpiť</button><small class="ver">verzia ${VERSION}</small>`;
   document.getElementById('enter').onclick = () => { splashEl.hidden = true; splashEl.innerHTML = ''; if (PIN_ON) lock(); };
 }
-function start() { lockEl.hidden = true; show('domov'); splash(); }
+// Pozvánkový kód pri prvom spustení (potom sa pamätá v telefóne). Zábrana proti náhodným návštevníkom, nie šifrovanie.
+let gateFails = 0, gateUntil = 0;
+function gate(done) {
+  splashEl.hidden = false;
+  splashEl.innerHTML = `<img src="icons/icon.svg" alt=""><h1>Služobná pomôcka</h1><p>Zadaj pozvánkový kód</p>
+    <input id="gcode" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Kód" style="width:min(280px,80vw);text-align:center;font-size:20px;letter-spacing:2px">
+    <div class="msg" id="gmsg"></div><button class="btn" id="gok">Pokračovať</button><small class="ver">verzia ${VERSION}</small>`;
+  const inp = document.getElementById('gcode'), msg = document.getElementById('gmsg');
+  const go = () => {
+    if (Date.now() < gateUntil) { msg.textContent = `Počkaj ${Math.ceil((gateUntil - Date.now()) / 1000)} s`; return; }
+    if (Pozvanka.valid(inp.value)) { lsSet(Pozvanka.KEY, Pozvanka.HASH); done(); return; }
+    gateFails++; inp.value = '';
+    if (gateFails >= 5) { gateUntil = Date.now() + 30000; gateFails = 0; msg.textContent = 'Príliš veľa pokusov. Počkaj 30 s.'; } else msg.textContent = 'Nesprávny kód';
+  };
+  document.getElementById('gok').onclick = go;
+  inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+function start() { lockEl.hidden = true; show('domov'); if (lsGet(Pozvanka.KEY) === Pozvanka.HASH) splash(); else gate(splash); }
 
 if (!PIN_ON) document.getElementById('lockbtn').hidden = true;
 document.getElementById('lockbtn').onclick = () => { if (PIN_ON && pin.hasPin()) lock(); };
