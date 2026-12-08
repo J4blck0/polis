@@ -23,6 +23,7 @@
   // ===== zobrazenie =====
   const ico = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const TOOLS = [
+    { id: 'tech', name: 'Pomôcka na technický test', desc: 'Správne odpovede 1. až 5. testu', icon: ico('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>'), render: tech },
     { id: 'kupon', name: 'Pomôcka na kupón', desc: 'Kontrola kupónu starého testu podľa prvých písmen', icon: ico('<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/>'), render: kupon },
     { id: 'alko', name: 'Prevod mg/l ↔ promile', desc: 'Dychová skúška na promile a späť', icon: ico('<path d="M8 3h8M9 3v5.5L5.5 18a2 2 0 0 0 1.9 2.8h9.2a2 2 0 0 0 1.9-2.8L15 8.5V3M7 14h10"/>'), render: alko }
   ];
@@ -101,6 +102,25 @@
     const bk = document.getElementById('kback'), rs = document.getElementById('kreset');
     if (bk) bk.onclick = () => { S.kp.pop(); kupon(view, esc, setTitle); };
     if (rs) rs.onclick = () => { S.kp = []; kupon(view, esc, setTitle); };
+  }
+
+  // ===== Technický test: výber testu 1 až 5, potom správne odpovede =====
+  function tech(view, esc, setTitle) {
+    const T = root.Tech;
+    const n = S.tt || 0;
+    let body;
+    if (n) {
+      const ans = T.answers(n), unc = ans.some((_, i) => T.uncertain(n, i + 1));
+      body = `<div class="card f"><small>Správne odpovede – ${n}. test</small><div class="kp-ans"><div class="kp-g" style="grid-template-columns:repeat(9,1fr)">${ans.map((l, i) => `<span class="kp-c${T.uncertain(n, i + 1) ? ' unc' : ''}"><em>${i + 1}</em><b>${l}</b></span>`).join('')}</div></div></div>
+        ${unc ? '<p class="note">Čiarkovane označené odpovede boli na tahaku zle čitateľné. Skontroluj ich podľa originálu.</p>' : ''}
+        <div class="row"><button class="btn sm" id="tchg">← Iný test</button></div>`;
+    } else {
+      body = `<div class="card f"><small>Vyber číslo testu</small><div class="kp-opts">${T.TESTS.map(t => `<button class="chipq" data-t="${t}">${t}</button>`).join('')}</div></div>`;
+    }
+    view.innerHTML = `<button class="btn sm" id="kb">‹ Pomôcky</button>${body}`;
+    back(view, esc, setTitle);
+    view.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { S.tt = Number(b.dataset.t); tech(view, esc, setTitle); });
+    const c = document.getElementById('tchg'); if (c) c.onclick = () => { S.tt = 0; tech(view, esc, setTitle); };
   }
 
   root.Kalk = api;

@@ -237,3 +237,4 @@ input[type=file]{padding:8px;font-size:14px}
 .kp-c{display:flex;flex-direction:column;align-items:center;min-width:0;padding:4px 2px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
 .kp-c em{font-style:normal;font-size:11px;color:var(--mut)}
 .kp-c b{font-size:22px;line-height:1.1}
+.kp-c.unc{border-style:dashed;border-color:var(--warn);background:var(--warn-soft)}
