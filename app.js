@@ -1,5 +1,5 @@
 // Verzia appky: zvýš pri každej zmene spolu s ?v= v index.html (inak prehliadač ukazuje staré súbory).
-const VERSION = 43;
+const VERSION = 44;
 const view = document.getElementById('view');
 const titleEl = document.getElementById('title');
 const KEY = 'lehoty.v1';

@@ -101,16 +101,16 @@
         <div class="dv-date">${DAYS[now.getDay()][0].toUpperCase() + DAYS[now.getDay()].slice(1)} ${d}. ${MONTHS[mo]} ${y}</div>
         <div class="dv-sub">${isoWeek(y, mo, d)}. týždeň (${isoWeek(y, mo, d) % 2 ? 'nepárny' : 'párny'}) · ${dayOfYear(y, mo, d)}. deň v roku${hol ? `<br><b class="hol">Sviatok: ${esc(hol)}</b>` : [0, 6].includes(now.getDay()) ? '<br>víkend' : ''}</div>
       </div>
-      <div class="dv-tiles">${TILES.map(t => `<button class="card dv-tile" data-go="${t.m}">${ico(t.icon)}<b>${t.name}</b><small>${t.desc}</small></button>`).join('')}</div>
+      <div class="dv-tiles">${TILES.map(t => `<button class="card dv-tile" data-go="${t.m}">${ico(t.icon)}<b>${t.name}</b></button>`).join('')}</div>
       <div class="card dv-info">
         <div class="dv-two">${svcRow('Dnes', svc(0))}${svcRow('Zajtra', svc(1))}</div>
         ${lehotaCard}
-        ${nh ? `<div class="dv-line"><b>Najbližší sviatok</b><span>${esc(nh.name)}<br><small>${L.fmtD(nh.t)} · ${dniText(Math.round((nh.t - T) / DAYMS))}</small></span></div>` : ''}
-        ${menCard}
         ${nzpCard}
+        ${menCard}
+        ${nh ? `<div class="dv-line"><b>Najbližší sviatok</b><span>${esc(nh.name)}<br><small>${L.fmtD(nh.t)} · ${dniText(Math.round((nh.t - T) / DAYMS))}</small></span></div>` : ''}
         ${sunCard}
       </div>
-      <div class="card dv-contact"><b>Nefunguje niečo? Máš nápad?</b>
+      <div class="card dv-contact"><b>Nefunguje niečo alebo máš nápad, čo pridať?</b>
         <p>Napíš na <a href="${mailto}">${MAIL}</a></p>
         <a class="btn sec" href="${mailto}">Napísať e-mail</a></div>`;
     view.querySelectorAll('[data-go]').forEach(b => b.onclick = () => ctx.go(b.dataset.go));
