@@ -1,5 +1,5 @@
 // Verzia appky: zvýš pri každej zmene spolu s ?v= v index.html (inak prehliadač ukazuje staré súbory).
-const VERSION = 44;
+const VERSION = 45;
 const view = document.getElementById('view');
 const titleEl = document.getElementById('title');
 const KEY = 'lehoty.v1';
@@ -36,6 +36,25 @@ async function saveFile(name, text) {   // vráti true, ak sa súbor uložil
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return true;
   } catch (e) { return false; }
+}
+function renderNastavenia() {
+  const on = pin.hasPin(), s = lockSecs();
+  view.innerHTML = `
+  <div class="card">
+    <b>Zámok PIN</b>
+    <p class="note" style="margin:6px 0 0">${on ? 'PIN je <b>zapnutý</b>. Appka si pýta 4-miestny kód po otvorení a po návrate z pozadia.' : 'PIN je <b>vypnutý</b>. Môžeš si zapnúť 4-miestny kód, ktorý appku zamkne pred zvedavými očami.'}</p>
+    ${on ? `<button class="btn" id="pchg">Zmeniť PIN</button><button class="btn sec" id="poff">Vypnúť PIN</button>
+    <label for="pcas">Zamknúť po</label>
+    <select id="pcas">${[[10, '10 sekundách na pozadí'], [60, '1 minúte na pozadí'], [300, '5 minútach na pozadí'], [900, '15 minútach na pozadí']].map(([v, t]) => `<option value="${v}"${v === s ? ' selected' : ''}>${t}</option>`).join('')}</select>` : '<button class="btn" id="pon">Zapnúť PIN</button>'}
+    <p class="note">PIN je len zámok proti zvedavým očiam, dáta v telefóne nie sú šifrované. Ak ho zabudneš, dá sa obnoviť len zmazaním všetkých dát v appke, preto si rob zálohy.</p>
+  </div>
+  <p class="note">Verzia appky ${VERSION}.</p>`;
+  const again = () => { syncLockBtn(); renderNastavenia(); };
+  const g = id => document.getElementById(id);
+  if (g('pon')) g('pon').onclick = () => lockFlow('setup1', again);
+  if (g('pchg')) g('pchg').onclick = () => lockFlow('change0', again);
+  if (g('poff')) g('poff').onclick = () => lockFlow('off', again);
+  if (g('pcas')) g('pcas').onchange = e => lsSet(LK, e.target.value);
 }
 function renderZaloha() {
   const last = lsGet(Zaloha.LAST), ds = Zaloha.daysSince(last, localISO());
@@ -102,6 +121,7 @@ applyTheme(curTheme());
 const modules = {
   domov: { title: 'Služobná pomôcka', render: () => Domov.render(view, esc, { go: show, lehoty: store.get(), Lehoty, Sluzby }) },
   zaloha: { title: 'Záloha a obnova', render: renderZaloha },
+  nastavenia: { title: 'Nastavenia', render: renderNastavenia },
   sluzby: { title: 'Plán služieb', render: () => Sluzby.render(view, esc) },
   lehoty: { title: 'Lehoty', render: renderLehoty },
   zakony: { title: 'Zákony a pokuty', render: () => Zakony.render(view, esc) },
@@ -245,6 +265,7 @@ function show(m) {
   titleEl.textContent = modules[m].title;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   document.getElementById('bkbtn').classList.toggle('on', m === 'zaloha');
+  document.getElementById('setbtn').classList.toggle('on', m === 'nastavenia');
   bkDot();
   modules[m].render();
 }
@@ -252,25 +273,27 @@ document.getElementById('bkbtn').onclick = () => show('zaloha');
 document.getElementById('tabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.m); };
 
 // ===== PIN zámok =====
-// Dočasne vypnuté (zadávateľ, 12/2026): kód je pripravený, na konci sa zapne. Zapnutie: PIN_ON = true.
-const PIN_ON = false;
+// PIN je voliteľný: v základe vypnutý, zapína sa v Nastaveniach (pin.hasPin() = zapnutý).
+const LK = 'pin.cas.v1';   // po koľkých sekundách na pozadí sa appka zamkne (predvolene 60)
+const lockSecs = () => { const n = Number(lsGet(LK)); return [10, 60, 300, 900].includes(n) ? n : 60; };
 const pin = PinLock.create(localStorage);
 const lockEl = document.getElementById('lock');
-let buf = '', first = '', mode = 'enter', waitT = null;
+let buf = '', first = '', mode = 'enter', waitT = null, lockCb = null;   // lockCb: čo sa stane po úspešnom zadaní (v Nastaveniach)
 
 function drawLock(msg) {
-  const title = mode === 'setup1' ? 'Nastav 4-miestny kód' : mode === 'setup2' ? 'Zopakuj kód' : 'Zadaj kód';
+  const title = mode === 'setup1' ? 'Nastav 4-miestny kód' : mode === 'setup2' ? 'Zopakuj kód' : mode === 'off' ? 'Zadaj kód na vypnutie' : mode === 'change0' ? 'Zadaj súčasný kód' : 'Zadaj kód';
   lockEl.innerHTML = `<h2>${title}</h2>
   <div class="dots">${[0, 1, 2, 3].map(i => `<i class="${i < buf.length ? 'f' : ''}"></i>`).join('')}</div>
   <div class="msg">${msg || ''}</div>
   <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join('')}
   <button class="ghost" disabled></button><button data-k="0">0</button><button data-k="x">⌫</button></div>
-  ${mode === 'enter' ? '<button class="link" id="forgot">Zabudnutý kód</button>' : ''}<small class="ver">verzia ${VERSION}</small>`;
+  ${mode === 'enter' ? '<button class="link" id="forgot">Zabudnutý kód</button>' : lockCb ? '<button class="link" id="lcancel">Zrušiť</button>' : ''}<small class="ver">verzia ${VERSION}</small>`;
   lockEl.querySelectorAll('[data-k]').forEach(b => b.onclick = () => key(b.dataset.k));
+  const lc = document.getElementById('lcancel'); if (lc) lc.onclick = () => { lockCb = null; unlock(); show('nastavenia'); };
   const f = document.getElementById('forgot');
   if (f) f.onclick = () => {
     ask('Zabudnutý kód sa dá obnoviť len zmazaním všetkých dát v appke (plán služieb, lehoty, poznámky v zákonoch). Zmazať všetko?', 'Zmazať všetko').then(ok => { if (ok) {
-      pin.wipeAll(dataKeys()); mem = []; Sluzby.reset(); start();
+      pin.wipeAll(dataKeys().concat([LK])); mem = []; Sluzby.reset(); lockCb = null; start();
     } });
   };
 }
@@ -288,25 +311,31 @@ async function key(k) {
   if (mode === 'setup1') { first = code; buf = ''; mode = 'setup2'; return drawLock(); }
   if (mode === 'setup2') {
     if (code !== first) { mode = 'setup1'; first = ''; return bad('Kódy sa nezhodujú, skús znova'); }
-    await pin.setPin(code); return unlock();
+    await pin.setPin(code); const cb = lockCb; lockCb = null; unlock(); return cb ? cb() : undefined;
   }
   const r = await pin.check(code);
-  if (r.ok) return unlock();
+  if (r.ok) {
+    if (mode === 'off') { pin.clearPin(); const cb = lockCb; lockCb = null; unlock(); return cb && cb(); }
+    if (mode === 'change0') { mode = 'setup1'; buf = ''; first = ''; return drawLock(); }
+    return unlock();
+  }
   if (r.wait) {
     let left = r.wait; buf = '';
     const tick = () => { if (left <= 0) { waitT = null; drawLock(); return; } drawLock(`Príliš veľa pokusov. Počkaj ${left} s`); left--; waitT = setTimeout(tick, 1000); };
     return tick();
   }
-  bad(`Nesprávny kód (zostáva ${r.left} pokusov)`);
+  bad(`Nesprávny kód (${r.left === 1 ? 'zostáva 1 pokus' : r.left >= 2 && r.left <= 4 ? `zostávajú ${r.left} pokusy` : `zostáva ${r.left} pokusov`})`);
 }
 function unlock() { buf = ''; first = ''; lockEl.hidden = true; lockEl.innerHTML = ''; }
-function lock() { buf = ''; first = ''; mode = pin.hasPin() ? 'enter' : 'setup1'; lockEl.hidden = false; drawLock(); }
+function lock() { buf = ''; first = ''; lockCb = null; mode = pin.hasPin() ? 'enter' : 'setup1'; lockEl.hidden = false; drawLock(); }
+function lockFlow(m, cb) { buf = ''; first = ''; mode = m; lockCb = cb; lockEl.hidden = false; drawLock(); }   // zapnúť / zmeniť / vypnúť PIN z Nastavení
+function syncLockBtn() { document.getElementById('lockbtn').hidden = !pin.hasPin(); }
 // Štartovacia obrazovka: logo + tlačidlo Vstúpiť; potom obrazovka s kódom (ak je PIN zapnutý).
 const splashEl = document.getElementById('splash');
 function splash() {
   splashEl.hidden = false;
   splashEl.innerHTML = `<img src="icons/icon.svg" alt=""><h1>Služobná pomôcka</h1><p>Zákony · Lehoty · Služby</p><button class="btn" id="enter">Vstúpiť</button><small class="ver">verzia ${VERSION}</small>`;
-  document.getElementById('enter').onclick = () => { splashEl.hidden = true; splashEl.innerHTML = ''; if (PIN_ON) lock(); };
+  document.getElementById('enter').onclick = () => { splashEl.hidden = true; splashEl.innerHTML = ''; if (pin.hasPin()) lock(); };
 }
 // Pozvánkový kód pri prvom spustení (potom sa pamätá v telefóne). Zábrana proti náhodným návštevníkom, nie šifrovanie.
 let gateFails = 0, gateUntil = 0;
@@ -327,12 +356,13 @@ function gate(done) {
 }
 function start() { lockEl.hidden = true; show('domov'); if (lsGet(Pozvanka.KEY) === Pozvanka.HASH) splash(); else gate(splash); }
 
-if (!PIN_ON) document.getElementById('lockbtn').hidden = true;
-document.getElementById('lockbtn').onclick = () => { if (PIN_ON && pin.hasPin()) lock(); };
+syncLockBtn();
+document.getElementById('lockbtn').onclick = () => { if (pin.hasPin()) lock(); };
+document.getElementById('setbtn').onclick = () => show('nastavenia');
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) hiddenAt = Date.now();
-  else if (PIN_ON && hiddenAt && Date.now() - hiddenAt > 60000 && pin.hasPin() && lockEl.hidden) lock();
+  else if (hiddenAt && Date.now() - hiddenAt > lockSecs() * 1000 && pin.hasPin() && lockEl.hidden) lock();
 });
 
 start();

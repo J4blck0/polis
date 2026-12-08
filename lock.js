@@ -36,6 +36,7 @@
         st.set(FK, f);
         return { ok: false, left: Math.max(0, 5 - f.n), wait: f.until > now() ? Math.ceil((f.until - now()) / 1000) : 0 };
       },
+      clearPin() { st.del(PK); st.del(FK); },
       wipeAll(keys) { st.del(PK); st.del(FK); (keys || []).forEach(k => st.del(k)); }
     };
   }
