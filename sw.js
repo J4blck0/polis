@@ -1,6 +1,6 @@
 // Offline režim. Najprv sieť (vždy čerstvá verzia), pri výpadku siete uložená kópia.
 // Pri novom súbore ho doplň do FILES a zvýš C, aby sa offline kópia stiahla celá nanovo.
-const C='pomocka-v31';
+const C='pomocka-v32';
 const FILES=['./','index.html','style.css','app.js','lehoty.js','lock.js','sadzobnik.js','meniny.js','domov.js','zakony.js','sluzby.js','kalk.js','zaloha.js','manifest.json','icons/icon.svg','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim();});
