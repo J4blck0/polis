@@ -1,7 +1,9 @@
 // Pozvánkový kód: zábrana proti náhodným návštevníkom (nie šifrovanie; súbory appky sú verejné).
-// V kóde je len SHA-256 odtlačok kódu so soľou. Zmena kódu: nový odtlačok sem a zvýšiť verziu (všetci musia zadať nový kód).
+// V kóde je len SHA-256 odtlačok kódu so soľou.
+// Zmena kódu pre NOVÝCH ľudí: vypočítať odtlačok (`node tools/pozvanka_hash.js NOVYKOD`), vložiť do HASH a nahrať. Tí, čo už vstúpili, ostanú prihlásení.
+// Odhlásiť VŠETKÝCH (napr. unikol kód): okrem HASH zvýšiť EPOCH o 1; každý potom zadá nový kód. Ľudia, čo vstúpili skôr (uložený starý odtlačok), sa počítajú ako epocha 0.
 (function (root) {
-  const SALT = 'sp-pozvanka-v1:', HASH = 'df34af9405fc40848f88304d38632b6a1204aab229ecd99da561ce666c387cc2', KEY = 'pozvanka.v1';
+  const SALT = 'sp-pozvanka-v1:', HASH = 'df34af9405fc40848f88304d38632b6a1204aab229ecd99da561ce666c387cc2', KEY = 'pozvanka.v1', EPOCH = 0;
   // Čistý SHA-256 (rovnaký výsledok všade, aj bez crypto.subtle na http)
   function sha256(str) {
     const b = unescape(encodeURIComponent(str)), K = [], H = [];
@@ -27,6 +29,9 @@
   const norm = c => String(c == null ? '' : c).trim().toLowerCase();
   const hashOf = code => sha256(SALT + norm(code));
   const valid = code => hashOf(code) === HASH;
-  const api = { sha256, hashOf, valid, HASH, KEY };
+  // Čo sa uloží v telefóne po správnom kóde, a či uložená hodnota ešte stačí (pôvodná verzia ukladala priamo odtlačok = epocha 0)
+  const grant = () => 'e' + EPOCH;
+  const granted = v => { if (!v) return false; const m = /^e(\d+)$/.exec(String(v)); return (m ? Number(m[1]) : 0) >= EPOCH; };
+  const api = { sha256, hashOf, valid, grant, granted, HASH, KEY, EPOCH };
   if (typeof module !== 'undefined') module.exports = api; else root.Pozvanka = api;
 })(typeof self !== 'undefined' ? self : this);

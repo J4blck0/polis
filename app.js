@@ -1,5 +1,5 @@
 // Verzia appky: zvýš pri každej zmene spolu s ?v= v index.html (inak prehliadač ukazuje staré súbory).
-const VERSION = 47;
+const VERSION = 48;
 const view = document.getElementById('view');
 const titleEl = document.getElementById('title');
 const KEY = 'lehoty.v1';
@@ -355,14 +355,14 @@ function gate(done) {
   const inp = document.getElementById('gcode'), msg = document.getElementById('gmsg');
   const go = () => {
     if (Date.now() < gateUntil) { msg.textContent = `Počkaj ${Math.ceil((gateUntil - Date.now()) / 1000)} s`; return; }
-    if (Pozvanka.valid(inp.value)) { lsSet(Pozvanka.KEY, Pozvanka.HASH); done(); return; }
+    if (Pozvanka.valid(inp.value)) { lsSet(Pozvanka.KEY, Pozvanka.grant()); done(); return; }
     gateFails++; inp.value = '';
     if (gateFails >= 5) { gateUntil = Date.now() + 30000; gateFails = 0; msg.textContent = 'Príliš veľa pokusov. Počkaj 30 s.'; } else msg.textContent = 'Nesprávny kód';
   };
   document.getElementById('gok').onclick = go;
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
 }
-function start() { lockEl.hidden = true; show('domov'); if (lsGet(Pozvanka.KEY) === Pozvanka.HASH) splash(); else gate(splash); }
+function start() { lockEl.hidden = true; show('domov'); if (Pozvanka.granted(lsGet(Pozvanka.KEY))) splash(); else gate(splash); }
 
 syncLockBtn();
 document.getElementById('lockbtn').onclick = () => { if (pin.hasPin()) lock(); };
