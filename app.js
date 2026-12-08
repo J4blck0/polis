@@ -1,5 +1,5 @@
 // Verzia appky: zvýš pri každej zmene spolu s ?v= v index.html (inak prehliadač ukazuje staré súbory).
-const VERSION = 33;
+const VERSION = 34;
 const view = document.getElementById('view');
 const titleEl = document.getElementById('title');
 const KEY = 'lehoty.v1';
@@ -85,8 +85,25 @@ function renderZaloha() {
 }
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}   // požiada prehliadač, aby dáta nemazal sám
 
+// ===== Vzhľad (svetlý / tmavý / podľa systému) =====
+const TK = 'tema.v1';
+const THEMES = [['auto', 'Podľa systému'], ['light', 'Svetlý'], ['dark', 'Tmavý']];
+function applyTheme(t) {
+  if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme');
+  const dark = t === 'dark' || (t !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#0f1828' : '#14213d';
+}
+function themeCard() {
+  const cur = lsGet(TK) || 'auto';
+  const d = document.createElement('div'); d.className = 'card';
+  d.innerHTML = `<b>Vzhľad</b><div class="segs" style="margin-top:8px">${THEMES.map(([k, n]) => `<button data-t="${k}" class="${k === cur ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  d.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { lsSet(TK, b.dataset.t); applyTheme(b.dataset.t); d.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x === b)); });
+  return d;
+}
+applyTheme(lsGet(TK) || 'auto');
+
 const modules = {
-  domov: { title: 'Služobná pomôcka', render: () => Domov.render(view, esc, { go: show, lehoty: store.get(), Lehoty, Sluzby }) },
+  domov: { title: 'Služobná pomôcka', render: () => { Domov.render(view, esc, { go: show, lehoty: store.get(), Lehoty, Sluzby }); view.appendChild(themeCard()); } },
   zaloha: { title: 'Záloha a obnova', render: renderZaloha },
   sluzby: { title: 'Plán služieb', render: () => Sluzby.render(view, esc) },
   lehoty: { title: 'Lehoty', render: renderLehoty },
