@@ -5,14 +5,15 @@
   const CATEGORIES = [
     { id: 'cestna', name: 'Cestná premávka', icon: '🚗' },
     { id: 'priestupky', name: 'Priestupky', icon: '⚖️' },
+    { id: 'pz', name: 'Policajný zbor', icon: '👮' },
     { id: 'trestne', name: 'Trestné činy', icon: '🔒' },
     { id: 'zbrane', name: 'Zbrane a strelivo', icon: '🔫' },
     { id: 'sbs', name: 'SBS', icon: '🛡️' },
-    { id: 'taxi', name: 'Taxi (cestná doprava)', icon: '🚕' },
+    { id: 'taxi', name: 'Cestná doprava (TAXI)', icon: '🚕' },
     { id: 'vlaky', name: 'Vlaková doprava', icon: '🚆' },
     { id: 'nefajciari', name: 'Ochrana nefajčiarov', icon: '🚭' },
     { id: 'psy', name: 'Držanie psov', icon: '🐕' },
-    { id: 'cudzinci', name: 'Cudzinci', icon: '🌍' },
+    { id: 'cudzinci', name: 'Pobyt cudzincov', icon: '🌍' },
     { id: 'znacky', name: 'Dopravné značky', icon: '🛑' },
     { id: 'sadzobnik', name: 'Sadzobník pokút', icon: '💶' }
   ];
@@ -33,7 +34,9 @@
     law('z-56-2012', 'taxi', '56/2012 Z. z.', 2012, 56, 'o cestnej doprave'),
     law('z-513-2009', 'vlaky', '513/2009 Z. z.', 2009, 513, 'o dráhach'),      // zadávateľ uviedol 181/2009; to je novela zákona o Justičnej akadémii
     law('z-377-2004', 'nefajciari', '377/2004 Z. z.', 2004, 377, 'o ochrane nefajčiarov'),   // zadávateľ uviedol 159/2004; názov zákona 377/2004 potvrdený
-    law('z-282-2002', 'psy', '282/2002 Z. z.', 2002, 282, 'o niektorých podmienkach držania psov')
+    law('z-282-2002', 'psy', '282/2002 Z. z.', 2002, 282, 'o niektorých podmienkach držania psov'),
+    law('z-404-2011', 'cudzinci', '404/2011 Z. z.', 2011, 404, 'o pobyte cudzincov'),
+    law('z-171-1993', 'pz', '171/1993 Z. z.', 1993, 171, 'o Policajnom zbore')
   ];
 
   // Schéma položky:
@@ -147,7 +150,7 @@
     get(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
-  const S = { q: '', cat: '', open: '', fav: false, sq: '' };
+  const S = { q: '', cat: '', open: '', fav: false, sq: '', zn: '', from: '' };   // zn: zákon, ktorý má otvorenú čítačku; from: položka, z ktorej sa do zákona prešlo (na návrat)
 
   const pl = n => `${n} ${n === 1 ? 'položka' : n >= 2 && n <= 4 ? 'položky' : 'položiek'}`;   // 1 položka, 2–4 položky, 0 a 5+ položiek
   api.render = function (view, esc) {
@@ -159,6 +162,19 @@
     if (S.cat && !S.q) list = list.filter(i => i.kind !== 'law');   // celý zákon je na vlastnom tlačidle, v zozname sú len jeho časti
     if (S.fav) list = list.filter(i => favs[i.id]);
     const browsing = !S.q && !S.cat && !S.fav;
+    // hľadanie v texte zákonov (znenia sa načítajú pri prvom hľadaní)
+    const lawIds = ITEMS.filter(i => i.kind === 'law' && (!S.cat || i.cat === S.cat) && root.Znenia && root.Znenia.has(i.id)).map(i => i.id);
+    let inLaws = '';
+    if (S.q.trim().length >= 2 && !S.fav && lawIds.length && root.Znenia) {
+      if (!root.Znenia.ready(lawIds)) {
+        inLaws = '<p class="note">Prehľadávam znenia zákonov…</p>';
+        if (!S.loadingLaws) { S.loadingLaws = true; root.Znenia.loadAll(lawIds).then(() => { S.loadingLaws = false; const q0 = document.getElementById('zq'); if (q0 && !S.open) { const pos = q0.selectionStart; api.render(view, esc); const n0 = document.getElementById('zq'); if (n0) { n0.focus(); n0.setSelectionRange(pos, pos); } } }); }
+      } else {
+        const hits = root.Znenia.searchAll(S.q, lawIds, 60, 20), nm = id => (ITEMS.find(i => i.id === id) || {}).num || id;
+        inLaws = hits.length ? `<h3 class="ph">V znení zákonov</h3>` + hits.map((h, k) => `<button class="card res" data-lawhit="${k}"><b>§ ${esc(h.n)}${h.title ? ' ' + esc(h.title) : ''}</b><small>${esc(nm(h.id))}</small><small>${root.Znenia.hl(h.snip, S.q, esc)}</small></button>`).join('') : '';
+        S.hits = hits;
+      }
+    }
 
     view.innerHTML = `
       <input id="zq" type="search" placeholder="Paragraf, priestupok, slovo z textu…" value="${esc(S.q)}">
@@ -167,13 +183,15 @@
         ${S.cat ? `<button data-cat="" class="on">✕ ${esc(CATEGORIES.find(c => c.id === S.cat).name)}</button>` : ''}
       </div>
       ${browsing ? `<div class="grid">${CATEGORIES.map(c => `<button class="card cat" data-cat="${c.id}"><span>${c.icon}</span><b>${c.name}</b><small>${laws(c.id).length ? laws(c.id).map(l => `${esc(l.num)} ${esc(l.name)}`).join('<br>') : pl(count(c.id))}</small></button>`).join('')}</div>` : ''}
-      ${S.cat && !S.q && laws(S.cat).length ? laws(S.cat).map(l => `<button class="card res law" data-open="${l.id}"><b>📖 Zákon</b><small>${esc(l.title)}</small><em>znenie sa doplní</em></button>`).join('') : ''}
-      ${browsing ? '' : (list.length ? list.map(i => `<button class="card res" data-open="${i.id}"><b>${highlight(i.title, S.q, esc)}</b><small>${highlight(i.provision || '', S.q, esc)}</small>${i.kind === 'sad' ? '' : i.kind === 'law' ? '<em>znenie sa doplní</em>' : i.verified ? '' : '<em>neoverené</em>'}</button>`).join('') : (S.cat && !S.q && laws(S.cat).length ? '<p class="note">Jednotlivé paragrafy a priestupky tohto zákona sa budú pridávať postupne.</p>' : '<p class="note">Nič sa nenašlo.</p>'))}`;
+      ${S.cat && !S.q && laws(S.cat).length ? laws(S.cat).map(l => `<button class="card res law" data-open="${l.id}"><b>📖 ${esc(l.title)}</b></button>`).join('') : ''}
+      ${browsing ? '' : (list.length ? list.map(i => `<button class="card res" data-open="${i.id}"><b>${highlight(i.title, S.q, esc)}</b><small>${highlight(i.provision || '', S.q, esc)}</small>${i.kind === 'sad' || i.kind === 'law' ? '' : i.verified ? '' : '<em>neoverené</em>'}</button>`).join('') : (S.cat && !S.q && laws(S.cat).length ? '<p class="note">Jednotlivé paragrafy a priestupky tohto zákona sa budú pridávať postupne.</p>' : (inLaws ? '' : '<p class="note">Nič sa nenašlo.</p>')))}
+      ${inLaws}`;
 
     const q = document.getElementById('zq');
     q.oninput = () => { S.q = q.value; const pos = q.selectionStart; api.render(view, esc); const n = document.getElementById('zq'); n.focus(); n.setSelectionRange(pos, pos); };
     view.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { S.cat = b.dataset.cat; api.render(view, esc); });
     view.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { S.open = b.dataset.open; S.sq = S.q; api.render(view, esc); });
+    view.querySelectorAll('[data-lawhit]').forEach(b => b.onclick = () => { const h = S.hits[b.dataset.lawhit]; root.Znenia.open(h.id, h.n); S.zn = h.id; S.from = ''; S.sq = S.q; S.open = h.id; api.render(view, esc); });
     const f = view.querySelector('[data-fav]'); if (f) f.onclick = () => { S.fav = !S.fav; api.render(view, esc); };
   };
 
@@ -224,6 +242,13 @@
   function detail(view, esc) {
     const it = ITEMS.find(i => i.id === S.open), favs = ls.get(FK), notes = ls.get(NK);
     if (it.kind === 'sad') return sadView(view, esc, it);
+    if (it.kind === 'law' && root.Znenia && root.Znenia.has(it.id)) {   // úplné znenie zákona (čítačka v znenia.js)
+      if (S.zn !== it.id) { root.Znenia.open(it.id); S.zn = it.id; S.from = ''; }
+      return root.Znenia.render(view, esc, { title: it.title, back: () => { S.open = S.from; S.zn = ''; S.from = ''; api.render(view, esc); } });
+    }
+    // odkazy na paragrafy zákonov, ktorých znenie je v appke: z „Porušené ustanovenie“ aj z „Priestupok podľa“
+    const refs = [];
+    if (it.kind !== 'law' && root.Znenia) [it.provision, it.offenceBy].forEach(t => { const r = root.Znenia.parseRef(t); if (r && root.Znenia.has(r.law) && ITEMS.some(x => x.id === r.law) && !refs.some(q => q.law === r.law && q.par === r.par)) refs.push(r); });
     const row = (label, v) => v ? `<div class="card f"><small>${label}</small><div class="pre">${esc(v)}</div></div>` : it.verified ? '' : `<div class="card f"><small>${label}</small><div><span class="todo">doplniť</span></div></div>`;
     view.innerHTML = `
       <div class="row"><button class="btn sm" id="zb">← Späť</button><button class="btn sm" id="zf">${favs[it.id] ? '♥ Obľúbené' : '♡ Pridať do obľúbených'}</button></div>
@@ -233,11 +258,13 @@
       ${it.kind === 'law' ? row('Predpis', it.provision) + row('Znenie', it.text)
         : row('Znenie', it.text) + row('Porušené ustanovenie', it.provision) + row('Priestupok podľa', it.offenceBy) + `<div class="row">${row('Pokuta (bloková)', it.fineBlock)}${row('Správne konanie', it.fineAdmin)}</div>`
         + (it.fineNote ? `<p class="note" style="margin:0 4px 10px">${esc(it.fineNote)}</p>` : '') + severeCard(it, esc) + sadCard(it, esc)}
+      ${refs.map((r, n) => `<button class="btn sec" data-zref="${n}">📖 Otvoriť § ${esc(r.par)} (zákon č. ${esc(r.law.slice(2).replace('-', '/'))})</button>`).join('')}
       <div class="card f"><small>Moja poznámka</small><textarea id="zn" rows="3" placeholder="Vlastné postrehy k tomuto ustanoveniu…">${esc(notes[it.id] || '')}</textarea></div>
       ${it.source ? `<p class="note">Zdroj: <a href="${esc(it.source)}" target="_blank" rel="noopener">Zbierka zákonov</a></p>` : ''}`;
     document.getElementById('zb').onclick = () => { S.open = ''; api.render(view, esc); };
     document.getElementById('zf').onclick = () => { favs[it.id] = !favs[it.id]; ls.set(FK, favs); detail(view, esc); };
     document.getElementById('zn').oninput = e => { notes[it.id] = e.target.value; ls.set(NK, notes); };
+    view.querySelectorAll('[data-zref]').forEach(b => b.onclick = () => { const r = refs[b.dataset.zref]; root.Znenia.open(r.law, r.par, r.ods, r.pism); S.from = it.id; S.zn = r.law; S.open = r.law; api.render(view, esc); });
   }
 
   root.Zakony = api;
