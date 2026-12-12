@@ -1,5 +1,7 @@
 // Verzia appky: zvýš pri každej zmene spolu s ?v= v index.html (inak prehliadač ukazuje staré súbory).
-const VERSION = 56;
+const VERSION = 57;            // číslo zostavenia (cache, ?v= v index.html, C v sw.js)
+const MAJOR = 1;               // veľká verzia: pri veľkom update zvýšiť na 2 (zobrazuje sa 2.57 atď.)
+const VER = MAJOR + "." + VERSION;   // zobrazené číslo verzie
 const view = document.getElementById('view');
 const titleEl = document.getElementById('title');
 const KEY = 'lehoty.v1';
@@ -39,7 +41,7 @@ async function saveFile(name, text) {   // vráti true, ak sa súbor uložil
 }
 const MAIL = 'info@sluzobnapomocka.sk';
 // Kontakt: len odkaz mailto (bez servera a bez formulára); do správy ide len číslo verzie, žiadne dáta z appky
-const mailto = () => `mailto:${MAIL}?subject=${encodeURIComponent('Služobná pomôcka – nahlásenie problému')}&body=${encodeURIComponent(`Popíš, čo nefunguje:\n\n\n\n---\nVerzia appky: ${VERSION}`)}`;
+const mailto = () => `mailto:${MAIL}?subject=${encodeURIComponent('Služobná pomôcka – nahlásenie problému')}&body=${encodeURIComponent(`Popíš, čo nefunguje:\n\n\n\n---\nVerzia appky: ${VER}`)}`;
 function renderNastavenia() {
   const on = pin.hasPin(), s = lockSecs();
   view.innerHTML = `
@@ -56,7 +58,7 @@ function renderNastavenia() {
     <p class="note" style="margin:6px 0 0">Napíš na <a href="${mailto()}" style="color:var(--acc)">${MAIL}</a></p>
     <a class="btn sec" href="${mailto()}" style="text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center">Napísať e-mail</a>
   </div>
-  <p class="note">Verzia appky ${VERSION}.</p>`;
+  <p class="note">Verzia appky ${VER}.</p>`;
   const again = () => { syncLockBtn(); renderNastavenia(); };
   const g = id => document.getElementById(id);
   if (g('pon')) g('pon').onclick = () => lockFlow('setup1', again);
@@ -87,7 +89,7 @@ function renderZaloha() {
     <button class="btn" id="brest">Obnoviť</button>
     <div id="rmsg" class="bmsg"></div>
   </div>
-  <p class="note">Verzia appky ${VERSION}.</p>`;
+  <p class="note">Verzia appky ${VER}.</p>`;
   const $ = id => document.getElementById(id), msg = (id, t, bad) => { $(id).textContent = t; $(id).className = 'bmsg ' + (bad ? 'bad' : 'ok'); };
   const make = () => Zaloha.make(lsGet, backupKeys(), new Date().toISOString());
   const done = () => { lsSet(Zaloha.LAST, localISO()); renderZaloha(); bkDot(); };
@@ -295,7 +297,7 @@ function drawLock(msg) {
   <div class="msg">${msg || ''}</div>
   <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join('')}
   <button class="ghost" disabled></button><button data-k="0">0</button><button data-k="x">⌫</button></div>
-  ${mode === 'enter' ? '<button class="link" id="forgot">Zabudnutý kód</button>' : lockCb ? '<button class="link" id="lcancel">Zrušiť</button>' : ''}<small class="ver">verzia ${VERSION}</small>`;
+  ${mode === 'enter' ? '<button class="link" id="forgot">Zabudnutý kód</button>' : lockCb ? '<button class="link" id="lcancel">Zrušiť</button>' : ''}<small class="ver">verzia ${VER}</small>`;
   lockEl.querySelectorAll('[data-k]').forEach(b => b.onclick = () => key(b.dataset.k));
   const lc = document.getElementById('lcancel'); if (lc) lc.onclick = () => { lockCb = null; unlock(); show('nastavenia'); };
   const f = document.getElementById('forgot');
@@ -342,7 +344,7 @@ function syncLockBtn() { document.getElementById('lockbtn').hidden = !pin.hasPin
 const splashEl = document.getElementById('splash');
 function splash() {
   splashEl.hidden = false;
-  splashEl.innerHTML = `<img src="icons/icon.svg" alt=""><h1>Služobná pomôcka</h1><p>Zákony · Lehoty · Služby</p><button class="btn" id="enter">Vstúpiť</button><small class="ver">verzia ${VERSION}</small>`;
+  splashEl.innerHTML = `<img src="icons/icon.svg" alt=""><h1>Služobná pomôcka</h1><p>Zákony · Lehoty · Služby</p><button class="btn" id="enter">Vstúpiť</button><small class="ver">verzia ${VER}</small>`;
   document.getElementById('enter').onclick = () => { splashEl.hidden = true; splashEl.innerHTML = ''; if (pin.hasPin()) lock(); };
 }
 // Pozvánkový kód pri prvom spustení (potom sa pamätá v telefóne). Zábrana proti náhodným návštevníkom, nie šifrovanie.
@@ -351,7 +353,7 @@ function gate(done) {
   splashEl.hidden = false;
   splashEl.innerHTML = `<img src="icons/icon.svg" alt=""><h1>Služobná pomôcka</h1><p>Zadaj pozvánkový kód</p>
     <input id="gcode" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Kód" style="width:min(280px,80vw);text-align:center;font-size:20px;letter-spacing:2px">
-    <div class="msg" id="gmsg"></div><button class="btn" id="gok">Pokračovať</button><small class="ver">verzia ${VERSION}</small>`;
+    <div class="msg" id="gmsg"></div><button class="btn" id="gok">Pokračovať</button><small class="ver">verzia ${VER}</small>`;
   const inp = document.getElementById('gcode'), msg = document.getElementById('gmsg');
   const go = () => {
     if (Date.now() < gateUntil) { msg.textContent = `Počkaj ${Math.ceil((gateUntil - Date.now()) / 1000)} s`; return; }
