@@ -142,7 +142,6 @@
     <div class="mh"><button class="btn sm" id="pm" aria-label="Predchádzajúci mesiac">◀</button><b>${MONTHS[S.m]} ${S.y}</b><button class="btn sm" id="nm" aria-label="Ďalší mesiac">▶</button><button class="btn sm" id="tm">Dnes</button></div>
     <div class="cal">${WD.map(w => `<div class="wd">${w}</div>`).join('')}${cells.map(cell).join('')}</div>
     <button class="btn" id="wiz">${filled ? '▶ Doplniť mesiac deň po dni' : '▶ Naplánovať mesiac deň po dni'}</button>
-    <p class="note">Ťukni na deň v kalendári a zmeň ho v tom istom okne.</p>
     <div class="card"><b>Súhrn: ${MONTHS[S.m]}</b><div class="sumg">${TYPES.filter(t => sum.counts[t.id]).map(t => `<span><i style="background:${t.c}"></i>${t.name}: <b>${sum.counts[t.id]}</b>${t.id === '8' && sub8 ? ` <small>(${sub8})</small>` : ''}</span>`).join('') || '<small>Zatiaľ nič naplánované.</small>'}${sum.overtime ? `<span>Nadčasy spolu: <b>${sum.overtime} h</b></span>` : ''}</div></div>
     ${S.pop ? sheet(data, esc) : ''}`;
 
