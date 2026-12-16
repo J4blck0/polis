@@ -164,6 +164,15 @@
     const browsing = !S.q && !S.cat && !S.fav;
     // hľadanie v texte zákonov (znenia sa načítajú pri prvom hľadaní)
     const lawIds = ITEMS.filter(i => i.kind === 'law' && (!S.cat || i.cat === S.cat) && root.Znenia && root.Znenia.has(i.id)).map(i => i.id);
+    let myPars = '';   // „Moje najčastejšie“: paragrafy označené ♥ v čítačke (na vrchu kategórie a v Obľúbených)
+    if (!S.q.trim() && root.Znenia && (S.cat || S.fav)) {
+      const fids = ITEMS.filter(i => i.kind === 'law' && (!S.cat || i.cat === S.cat) && root.Znenia.has(i.id)).map(i => i.id);
+      const mine = root.Znenia.favPars(fids);
+      if (mine.some(m => m.loading) && !S.loadingFav) { S.loadingFav = true; root.Znenia.loadAll(mine.filter(m => m.loading).map(m => m.id)).then(() => { S.loadingFav = false; if (!S.open) api.render(view, esc); }); }
+      const ready = mine.filter(m => !m.loading);
+      S.myp = ready;
+      if (ready.length) myPars = `<h3 class="ph">★ Moje najčastejšie</h3>` + ready.map((m, k) => `<button class="card res" data-myp="${k}"><b>§ ${esc(m.n)}${m.title ? ' ' + esc(m.title) : ''}</b><small>${esc(m.num)}</small></button>`).join('');
+    }
     let inLaws = '';
     if (S.q.trim().length >= 2 && !S.fav && lawIds.length && root.Znenia) {
       if (!root.Znenia.ready(lawIds)) {
@@ -184,6 +193,7 @@
       </div>
       ${browsing ? `<div class="grid">${CATEGORIES.map(c => `<button class="card cat" data-cat="${c.id}"><span>${c.icon}</span><b>${c.name}</b><small>${laws(c.id).length ? laws(c.id).map(l => `${esc(l.num)} ${esc(l.name)}`).join('<br>') : pl(count(c.id))}</small></button>`).join('')}</div>` : ''}
       ${S.cat && !S.q && laws(S.cat).length ? laws(S.cat).map(l => `<button class="card res law" data-open="${l.id}"><b>📖 ${esc(l.title)}</b></button>`).join('') : ''}
+      ${myPars}
       ${browsing ? '' : (list.length ? list.map(i => `<button class="card res" data-open="${i.id}"><b>${highlight(i.title, S.q, esc)}</b><small>${highlight(i.provision || '', S.q, esc)}</small>${i.kind === 'sad' || i.kind === 'law' ? '' : i.verified ? '' : '<em>neoverené</em>'}</button>`).join('') : (S.cat && !S.q && laws(S.cat).length ? '<p class="note">Jednotlivé paragrafy a priestupky tohto zákona sa budú pridávať postupne.</p>' : (inLaws ? '' : '<p class="note">Nič sa nenašlo.</p>')))}
       ${inLaws}`;
 
@@ -191,6 +201,7 @@
     q.oninput = () => { S.q = q.value; const pos = q.selectionStart; api.render(view, esc); const n = document.getElementById('zq'); n.focus(); n.setSelectionRange(pos, pos); };
     view.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { S.cat = b.dataset.cat; api.render(view, esc); });
     view.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { S.open = b.dataset.open; S.sq = S.q; api.render(view, esc); });
+    view.querySelectorAll('[data-myp]').forEach(b => b.onclick = () => { const h = S.myp[b.dataset.myp]; root.Znenia.open(h.id, h.n); S.zn = h.id; S.from = ''; S.sq = S.q; S.open = h.id; api.render(view, esc); });
     view.querySelectorAll('[data-lawhit]').forEach(b => b.onclick = () => { const h = S.hits[b.dataset.lawhit]; root.Znenia.open(h.id, h.n); S.zn = h.id; S.from = ''; S.sq = S.q; S.open = h.id; api.render(view, esc); });
     const f = view.querySelector('[data-fav]'); if (f) f.onclick = () => { S.fav = !S.fav; api.render(view, esc); };
   };

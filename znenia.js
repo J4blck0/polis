@@ -54,7 +54,8 @@
     return bad;
   }
 
-  const api = { AVAILABLE, fold, parseRef, jump, searchPars, snippet, groups, check, plain };
+  const FONTS = [90, 100, 115, 130, 150];   // veľkosť písma v čítačke v % (základ 16 px)
+  const api = { AVAILABLE, FONTS, fold, parseRef, jump, searchPars, snippet, groups, check, plain };
   if (typeof module !== 'undefined') { module.exports = api; return; }
 
   // ===== zobrazenie =====
@@ -68,6 +69,26 @@
   const FK = 'zakony.fav.v1', NK = 'zakony.note.v1';   // rovnaké kľúče ako Zákony (zálohujú sa a mažú spolu); kľúč záznamu = „<zákon>:<§>“
   const dateSk = iso => iso ? iso.split('-').reverse().map(Number).join('. ') : '';
   api.has = id => AVAILABLE.includes(id);
+  // veľkosť písma v čítačke (uložená len v tomto telefóne, nie v zálohe)
+  const FSK = 'zn.font.v1';
+  const getFont = () => { try { const v = +localStorage.getItem(FSK); return FONTS.includes(v) ? v : 100; } catch (e) { return 100; } };
+  const applyFont = () => { document.documentElement.style.setProperty('--znf', String(getFont() / 100)); };
+  const stepFont = d => { const i = Math.max(0, Math.min(FONTS.length - 1, FONTS.indexOf(getFont()) + d)); try { localStorage.setItem(FSK, String(FONTS[i])); } catch (e) {} applyFont(); };
+  const fontCtl = () => `<span class="fs"><button class="btn sm" id="zfm" aria-label="Menšie písmo"${getFont() === FONTS[0] ? ' disabled' : ''}>A−</button><button class="btn sm" id="zfp" aria-label="Väčšie písmo"${getFont() === FONTS[FONTS.length - 1] ? ' disabled' : ''}>A+</button></span>`;
+  const bindFont = again => { const m = document.getElementById('zfm'), p = document.getElementById('zfp'); if (m) m.onclick = () => { stepFont(-1); again(); }; if (p) p.onclick = () => { stepFont(1); again(); }; };
+  applyFont();
+  // „Moje najčastejšie“: paragrafy označené ♥ v čítačke; pre zadané zákony [{ id, n, title, num }] v poradí zákona
+  api.favPars = ids => {
+    const favs = (() => { try { return JSON.parse(localStorage.getItem('zakony.fav.v1')) || {}; } catch (e) { return {}; } })();
+    const out = [];
+    (ids || AVAILABLE).forEach(id => {
+      const d = docs[id], want = Object.keys(favs).filter(k => favs[k] && k.startsWith(id + ':')).map(k => k.slice(id.length + 1));
+      if (!want.length) return;
+      if (d) d.paragraphs.filter(p => want.includes(p.n)).forEach(p => out.push({ id, n: p.n, title: p.title || '', num: d.number }));
+      else want.forEach(n => out.push({ id, n, title: '', num: '', loading: true }));
+    });
+    return out;
+  };
   api.open = (id, par, ods, pism) => { S.id = id; S.par = par || ''; S.ods = ods || ''; S.pism = pism || ''; S.q = ''; S.fav = false; S.full = false; };
 
   function hl(text, q, esc) {   // zvýraznenie hľadaných slov (dĺžka po fold je rovnaká ako pôvodná)
@@ -132,7 +153,7 @@
       <h2 class="dt">${esc(ctx.title)}</h2>
       <p class="note">${esc(validity(doc))}${doc.source ? ` · <a href="${esc(doc.source)}" target="_blank" rel="noopener">Slov-Lex</a>` : ''}</p>
       <input id="zq" type="search" placeholder="§ alebo slovo z textu zákona…" value="${esc(S.q)}" autocomplete="off">
-      <div class="chips"><button data-fav class="${S.fav ? 'on' : ''}">♥ Obľúbené (${nFav})</button></div>
+      <div class="chips"><button data-fav class="${S.fav ? 'on' : ''}">♥ Moje najčastejšie (${nFav})</button></div>
       ${S.q || S.fav ? '' : '<button class="btn" id="zfull" style="width:100%;margin:2px 0 8px">📖 Čítať celé znenie</button>'}
       ${S.q || S.fav ? (pars.length ? `<p class="note" style="margin:4px 4px 8px">${pars.length} ${pars.length === 1 ? 'paragraf' : pars.length < 5 ? 'paragrafy' : 'paragrafov'}${pars.length > LIMIT ? ` (zobrazených prvých ${LIMIT}, spresni hľadanie)` : ''}</p>` + pars.slice(0, LIMIT).map(row).join('') : '<p class="note">Nič sa nenašlo.</p>')
         : groups(pars).map(g => `${g.ctx ? `<h3 class="ph">${esc(g.ctx)}</h3>` : ''}${g.items.map(row).join('')}`).join('')}`;
@@ -162,7 +183,7 @@
       return `${head}<div class="card zn-text" id="zp${i}"><h2 class="dt" style="margin:0 0 6px"><a href="#" data-open="${esc(p.n)}" style="color:inherit;text-decoration:none">§ ${esc(p.n)}${p.title ? ' ' + esc(p.title) : ''}</a></h2>${blocks}</div>`;
     };
     view.innerHTML = `
-      <div class="row"><button class="btn sm" id="zb">‹ Obsah</button></div>
+      <div class="row"><button class="btn sm" id="zb">‹ Obsah</button>${fontCtl()}</div>
       <h2 class="dt">${esc(ctx.title)}</h2>
       <p class="note">${esc(validity(doc))}</p>
       <div id="zfb"></div><div id="zsent" style="height:1px"></div><p class="note" id="zmore"></p>`;
@@ -179,6 +200,7 @@
     load();
     if (typeof IntersectionObserver !== 'undefined') { io = new IntersectionObserver(es => { if (es[0].isIntersecting) load(); }, { rootMargin: '1500px' }); io.observe(document.getElementById('zsent')); }
     else { while (n < pars.length) load(); }
+    bindFont(() => { if (io) io.disconnect(); view.onclick = null; again(); });
     document.getElementById('zb').onclick = () => { if (io) io.disconnect(); S.full = false; again(); window.scrollTo(0, 0); };
     view.onclick = e => {   // poznámky pod čiarou a otvorenie paragrafu (obľúbené, poznámka) ťuknutím na jeho názov
       const fn = e.target.closest('[data-fn]');
@@ -207,7 +229,7 @@
     }).join('');
     ctx.setTitle && ctx.setTitle('§ ' + p.n);
     view.innerHTML = `
-      <div class="row"><button class="btn sm" id="zb">‹ Obsah</button><button class="btn sm" id="zf">${favs[key] ? '♥ Obľúbené' : '♡ Pridať do obľúbených'}</button></div>
+      <div class="row"><button class="btn sm" id="zb">‹ Obsah</button>${fontCtl()}<button class="btn sm" id="zf">${favs[key] ? '♥ Moje najčastejšie' : '♡ Do mojich najčastejších'}</button></div>
       <p class="note" style="margin:10px 4px 0">${esc(ctx.title)}${p.ctx ? ' · ' + esc(p.ctx) : ''}</p>
       <h2 class="dt">§ ${esc(p.n)}${p.title ? ' ' + esc(p.title) : ''}</h2>
       ${p.group ? `<p class="note" style="margin:0 4px 8px">${esc(p.group)}</p>` : ''}
@@ -215,6 +237,7 @@
       <div class="row"><button class="btn sm" id="zprev"${i ? '' : ' disabled'}>‹ § ${i ? esc(doc.paragraphs[i - 1].n) : ''}</button><button class="btn sm" id="znext"${i < doc.paragraphs.length - 1 ? '' : ' disabled'}>§ ${i < doc.paragraphs.length - 1 ? esc(doc.paragraphs[i + 1].n) : ''} ›</button></div>
       <div class="card f"><small>Moja poznámka</small><textarea id="zn" rows="3" placeholder="Vlastné postrehy k tomuto paragrafu…">${esc(notes[key] || '')}</textarea></div>
       <p class="note">${esc(validity(doc))}</p>`;
+    bindFont(again);
     document.getElementById('zb').onclick = () => { S.par = S.ods = S.pism = ''; again(); };
     document.getElementById('zf').onclick = () => { favs[key] = !favs[key]; if (!favs[key]) delete favs[key]; ls.set(FK, favs); again(); };
     const go = n => { S.par = n; S.ods = S.pism = ''; again(); window.scrollTo(0, 0); };

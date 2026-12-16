@@ -250,9 +250,10 @@ input[type=file]{padding:8px;font-size:14px}
 
 /* Čítačka zákonov */
 .zn-row{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;text-align:left}.zn-row b{min-width:48px}.zn-row small{flex-basis:100%;color:var(--mut)}
-.zn-text{font-size:16px;line-height:1.55}.zn-text .zn-o,.zn-text .zn-t{margin:10px 0 4px}.zn-text .zn-p{margin:4px 0 4px 16px}.zn-text .zn-b{margin:3px 0 3px 32px}
+.zn-text{font-size:calc(16px * var(--znf, 1));line-height:1.55}.zn-text .fnote{font-size:calc(13px * var(--znf, 1))}.fs{display:flex;gap:6px}.fs .btn{min-width:44px}.zn-text .zn-o,.zn-text .zn-t{margin:10px 0 4px}.zn-text .zn-p{margin:4px 0 4px 16px}.zn-text .zn-b{margin:3px 0 3px 32px}
 .zn-l{font-weight:700;color:var(--acc)}
 .zn-hi{background:var(--warn-soft);border-radius:6px;padding:2px 4px;margin-left:-4px}.zn-hi2{outline:2px solid var(--warn)}
 .fnr button{min-height:0;border:0;background:none;color:var(--acc);font-size:11px;padding:0 2px;vertical-align:super;line-height:1;text-decoration:underline}
 .fnote{margin:4px 0 6px 16px;padding:8px 10px;border-left:3px solid var(--acc);background:var(--soft);border-radius:6px;font-size:13px;color:var(--mut)}.fnote[hidden]{display:none}
 .note a{color:var(--acc)}
+
