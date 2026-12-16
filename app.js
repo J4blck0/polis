@@ -1,5 +1,5 @@
 // Verzia appky: zvýš pri každej zmene spolu s ?v= v index.html (inak prehliadač ukazuje staré súbory).
-const VERSION = 63;            // číslo zostavenia (cache, ?v= v index.html, C v sw.js)
+const VERSION = 64;            // číslo zostavenia (cache, ?v= v index.html, C v sw.js)
 const MAJOR = 1;               // veľká verzia: pri veľkom update zvýšiť na 2 (zobrazuje sa 2.57 atď.)
 const VER = MAJOR + "." + VERSION;   // zobrazené číslo verzie
 const view = document.getElementById('view');
@@ -194,7 +194,9 @@ function renderLehoty() {
     <button class="btn" id="add">Uložiť</button>
   </div>` : `<button class="btn ghost-add" id="fo">+ ${sub === 'doruc' ? 'Nová doručenka' : 'Nový spis'}</button>`}
   <div id="list">${open.length ? open.map(card).join('') : `<div class="empty-st">Žiadne otvorené ${sub === 'doruc' ? 'doručenky' : 'spisy'}.</div>`}</div>
-  ${closed.length ? `<details class="closed"><summary>${sub === 'doruc' ? 'Vybavené doručenky' : 'Vybavené spisy'} (${closed.length})</summary>${closed.map(card).join('')}</details>` : ''}`;
+  ${sub === 'doruc'
+    ? [['dor', 'Doručené'], ['ned', 'Nedoručené']].map(([k, t]) => { const g = closed.filter(x => L.stateOf(x) === k); return g.length ? `<details class="closed"><summary>${t} (${g.length})</summary>${g.map(card).join('')}</details>` : ''; }).join('')
+    : closed.length ? `<details class="closed"><summary>Vybavené spisy (${closed.length})</summary>${closed.map(card).join('')}</details>` : ''}`;
 
   const $ = id => document.getElementById(id), rer = () => renderLehoty();
   const upd = (id, fn) => { const arr = store.get(), it = arr.find(x => x.id == id); if (it) { fn(it); store.set(arr); } rer(); };
