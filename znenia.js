@@ -77,7 +77,7 @@
   const fontCtl = () => `<span class="fs"><button class="btn sm" id="zfm" aria-label="Menšie písmo"${getFont() === FONTS[0] ? ' disabled' : ''}>A−</button><button class="btn sm" id="zfp" aria-label="Väčšie písmo"${getFont() === FONTS[FONTS.length - 1] ? ' disabled' : ''}>A+</button></span>`;
   const bindFont = again => { const m = document.getElementById('zfm'), p = document.getElementById('zfp'); if (m) m.onclick = () => { stepFont(-1); again(); }; if (p) p.onclick = () => { stepFont(1); again(); }; };
   applyFont();
-  // „Moje najčastejšie“: paragrafy označené ♥ v čítačke; pre zadané zákony [{ id, n, title, num }] v poradí zákona
+  // „Obľúbené“: paragrafy označené ♥ v čítačke; pre zadané zákony [{ id, n, title, num }] v poradí zákona
   api.favPars = ids => {
     const favs = (() => { try { return JSON.parse(localStorage.getItem('zakony.fav.v1')) || {}; } catch (e) { return {}; } })();
     const out = [];
@@ -153,7 +153,7 @@
       <h2 class="dt">${esc(ctx.title)}</h2>
       <p class="note">${esc(validity(doc))}${doc.source ? ` · <a href="${esc(doc.source)}" target="_blank" rel="noopener">Slov-Lex</a>` : ''}</p>
       <input id="zq" type="search" placeholder="§ alebo slovo z textu zákona…" value="${esc(S.q)}" autocomplete="off">
-      <div class="chips"><button data-fav class="${S.fav ? 'on' : ''}">♥ Moje najčastejšie (${nFav})</button></div>
+      <div class="chips"><button data-fav class="${S.fav ? 'on' : ''}">♥ Obľúbené (${nFav})</button></div>
       ${S.q || S.fav ? '' : '<button class="btn" id="zfull" style="width:100%;margin:2px 0 8px">📖 Čítať celé znenie</button>'}
       ${S.q || S.fav ? (pars.length ? `<p class="note" style="margin:4px 4px 8px">${pars.length} ${pars.length === 1 ? 'paragraf' : pars.length < 5 ? 'paragrafy' : 'paragrafov'}${pars.length > LIMIT ? ` (zobrazených prvých ${LIMIT}, spresni hľadanie)` : ''}</p>` + pars.slice(0, LIMIT).map(row).join('') : '<p class="note">Nič sa nenašlo.</p>')
         : groups(pars).map(g => `${g.ctx ? `<h3 class="ph">${esc(g.ctx)}</h3>` : ''}${g.items.map(row).join('')}`).join('')}`;
@@ -229,7 +229,7 @@
     }).join('');
     ctx.setTitle && ctx.setTitle('§ ' + p.n);
     view.innerHTML = `
-      <div class="row"><button class="btn sm" id="zb">‹ Obsah</button>${fontCtl()}<button class="btn sm" id="zf">${favs[key] ? '♥ Moje najčastejšie' : '♡ Do mojich najčastejších'}</button></div>
+      <div class="row"><button class="btn sm" id="zb">‹ Obsah</button>${fontCtl()}<button class="btn sm" id="zf">${favs[key] ? '♥ Obľúbené' : '♡ Pridať do obľúbených'}</button></div>
       <p class="note" style="margin:10px 4px 0">${esc(ctx.title)}${p.ctx ? ' · ' + esc(p.ctx) : ''}</p>
       <h2 class="dt">§ ${esc(p.n)}${p.title ? ' ' + esc(p.title) : ''}</h2>
       ${p.group ? `<p class="note" style="margin:0 4px 8px">${esc(p.group)}</p>` : ''}

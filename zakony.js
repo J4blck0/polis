@@ -164,14 +164,14 @@
     const browsing = !S.q && !S.cat && !S.fav;
     // hľadanie v texte zákonov (znenia sa načítajú pri prvom hľadaní)
     const lawIds = ITEMS.filter(i => i.kind === 'law' && (!S.cat || i.cat === S.cat) && root.Znenia && root.Znenia.has(i.id)).map(i => i.id);
-    let myPars = '';   // „Moje najčastejšie“: paragrafy označené ♥ v čítačke (na vrchu kategórie a v Obľúbených)
+    let myPars = '';   // „Obľúbené“: paragrafy označené ♥ v čítačke (na vrchu kategórie a v Obľúbených)
     if (!S.q.trim() && root.Znenia && (S.cat || S.fav)) {
       const fids = ITEMS.filter(i => i.kind === 'law' && (!S.cat || i.cat === S.cat) && root.Znenia.has(i.id)).map(i => i.id);
       const mine = root.Znenia.favPars(fids);
       if (mine.some(m => m.loading) && !S.loadingFav) { S.loadingFav = true; root.Znenia.loadAll(mine.filter(m => m.loading).map(m => m.id)).then(() => { S.loadingFav = false; if (!S.open) api.render(view, esc); }); }
       const ready = mine.filter(m => !m.loading);
       S.myp = ready;
-      if (ready.length) myPars = `<h3 class="ph">★ Moje najčastejšie</h3>` + ready.map((m, k) => `<button class="card res" data-myp="${k}"><b>§ ${esc(m.n)}${m.title ? ' ' + esc(m.title) : ''}</b><small>${esc(m.num)}</small></button>`).join('');
+      if (ready.length) myPars = `<h3 class="ph">♥ Obľúbené</h3>` + ready.map((m, k) => `<button class="card res" data-myp="${k}"><b>§ ${esc(m.n)}${m.title ? ' ' + esc(m.title) : ''}</b><small>${esc(m.num)}</small></button>`).join('');
     }
     let inLaws = '';
     if (S.q.trim().length >= 2 && !S.fav && lawIds.length && root.Znenia) {
