@@ -1,5 +1,5 @@
 // Verzia appky: zvýš pri každej zmene spolu s ?v= v index.html (inak prehliadač ukazuje staré súbory).
-const VERSION = 59;            // číslo zostavenia (cache, ?v= v index.html, C v sw.js)
+const VERSION = 60;            // číslo zostavenia (cache, ?v= v index.html, C v sw.js)
 const MAJOR = 1;               // veľká verzia: pri veľkom update zvýšiť na 2 (zobrazuje sa 2.57 atď.)
 const VER = MAJOR + "." + VERSION;   // zobrazené číslo verzie
 const view = document.getElementById('view');
@@ -152,7 +152,7 @@ function ask(text, ok) {
 
 // ===== Lehoty =====
 let sub = 'doruc';
-const LS = { mode: '14', ext: null, form: false, draft: null };   // vybraná lehota vo formulári doručenky; id spisu s otvoreným predĺžením
+const LS = { mode: '14', ext: null, form: false, draft: null, edit: null, ed: null };   // edit = id upravovaného záznamu, ed = rozpísané hodnoty úpravy   // vybraná lehota vo formulári doručenky; id spisu s otvoreným predĺžením
 const SUB = {
   doruc: { label: 'Doručenky', name: 'Názov písomnosti / číslo doručenky', ph: 'napr. Rozhodnutie č. 12/2026', date: 'Dátum pridelenia' },
   spisy: { label: 'Spisy', name: 'Číslo spisu', ph: 'napr. ČVS: ORP-123/2026', date: 'Dátum pridelenia spisu' }
@@ -198,7 +198,7 @@ function renderLehoty() {
 
   const $ = id => document.getElementById(id), rer = () => renderLehoty();
   const upd = (id, fn) => { const arr = store.get(), it = arr.find(x => x.id == id); if (it) { fn(it); store.set(arr); } rer(); };
-  view.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { sub = b.dataset.sub; LS.ext = null; LS.form = false; LS.draft = null; rer(); });
+  view.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { sub = b.dataset.sub; LS.ext = null; LS.edit = null; LS.form = false; LS.draft = null; rer(); });
   const keep = () => { if ($('n')) LS.draft = { n: $('n').value, d: $('d').value }; };   // zachová rozpísaný formulár pri prekreslení
   if ($('fo')) $('fo').onclick = () => { LS.form = true; LS.draft = null; rer(); $('n').focus(); };
   if ($('fx')) $('fx').onclick = () => { LS.form = false; LS.draft = null; rer(); };
@@ -228,6 +228,30 @@ function renderLehoty() {
   view.querySelectorAll('[data-undo]').forEach(b => b.onclick = async () => {
     if (await ask('Zrušiť posledné predĺženie?', 'Zrušiť predĺženie')) upd(b.dataset.undo, x => { x.ext.pop(); });
   });
+  // úprava vytvoreného záznamu (názov, dátum pridelenia, lehota)
+  const keepEd = () => { if ($('en') && LS.ed) { LS.ed.n = $('en').value; LS.ed.d = $('ed').value; if ($('ea')) LS.ed.amount = $('ea').value; if ($('eun')) LS.ed.until = $('eun').value; } };
+  view.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => {
+    if (LS.edit == b.dataset.edit) { LS.edit = null; LS.ed = null; return rer(); }
+    const x = items.find(i => i.id == b.dataset.edit); if (!x) return;
+    const mode = x.kind === 'spisy' ? 'spis' : x.mode === 'obratom' ? 'obratom' : x.mode === 'datum' ? 'datum' : (x.amount === 14 || x.amount === 10) && (x.unit || 'dni') === 'dni' ? String(x.amount) : 'ine';
+    LS.ed = { n: x.name, d: x.date, mode, amount: String(x.amount || (x.kind === 'spisy' ? 30 : 7)), until: x.until || x.date };
+    LS.edit = x.id; LS.ext = null; rer(); $('en').focus();
+  });
+  view.querySelectorAll('[data-emode]').forEach(b => b.onclick = () => { keepEd(); LS.ed.mode = b.dataset.emode; rer(); });
+  if ($('ex')) $('ex').onclick = () => { LS.edit = null; LS.ed = null; rer(); };
+  if ($('es')) $('es').onclick = () => {
+    keepEd();
+    const e = LS.ed, x = items.find(i => i.id == LS.edit);
+    if (!x) return;
+    if (!e.d) return msg('emsg', 'Zadaj dátum pridelenia.');
+    const patch = { name: e.n.trim() || 'Bez názvu', date: e.d };
+    if (x.kind === 'spisy') { const a = parseInt(e.amount, 10); if (!(a > 0)) return msg('emsg', 'Zadaj počet dní.'); patch.amount = a; }
+    else if (e.mode === 'obratom') { patch.mode = 'obratom'; patch.amount = undefined; patch.until = undefined; }
+    else if (e.mode === 'datum') { if (!e.until || e.until < e.d) return msg('emsg', 'Dátum „do“ nesmie byť pred dátumom pridelenia.'); patch.mode = 'datum'; patch.until = e.until; patch.amount = undefined; }
+    else { const a = e.mode === 'ine' ? parseInt(e.amount, 10) : +e.mode; if (!(a > 0)) return msg('emsg', 'Zadaj počet dní.'); patch.mode = 'dni'; patch.amount = a; patch.until = undefined; }
+    LS.edit = null; LS.ed = null;
+    upd(x.id, it => { Object.keys(patch).forEach(k => { if (patch[k] === undefined) delete it[k]; else it[k] = patch[k]; }); });
+  };
   view.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
     if (await ask('Zmazať tento záznam?')) { store.set(store.get().filter(x => x.id != b.dataset.del)); rer(); }
   });
@@ -255,6 +279,16 @@ function renderLehoty() {
     const ext = x.ext && x.ext.length ? `<br>Predĺžené ${x.ext.length}×: ${L.fmt(L.calEnd(x.date, x.amount || 30, 'dni'))} → ${x.ext.map(e => L.fmt(L.parse(e.to))).join(' → ')} <button class="lnk" data-undo="${x.id}">zrušiť posledné</button>` : '';
     const warnExt = x.kind === 'spisy' && !x.closed && x.left <= SPIS_WARN ? `<div class="hint">Ak to nestihneš, požiadaj nadriadeného o predĺženie včas (pred koncom lehoty).</div>` : '';
     const extForm = LS.ext == x.id ? `<div class="extf"><label>Predĺžené do</label><input id="ext" type="date" value="${iso(x.end + 14 * 86400000)}"><div id="lmsg" class="todo"></div><button class="btn" id="exs">Uložiť predĺženie</button></div>` : '';
+    const ed = LS.ed || {};
+    const editForm = LS.edit == x.id ? `<div class="extf"><b>Upraviť záznam</b>
+      <label for="en">${x.kind === 'spisy' ? 'Číslo spisu' : 'Názov písomnosti / číslo doručenky'}</label><input id="en" value="${esc(ed.n)}">
+      <label for="ed">${x.kind === 'spisy' ? 'Dátum pridelenia spisu' : 'Dátum pridelenia'}</label><input id="ed" type="date" value="${esc(ed.d)}">
+      ${x.kind === 'spisy' ? `<label for="ea">Lehota (dni od pridelenia)</label><input id="ea" type="number" min="1" value="${esc(ed.amount)}">${x.ext && x.ext.length ? '<p class="note" style="margin:4px 0">Predĺženia ostávajú zachované (platí posledné).</p>' : ''}`
+        : `<label>Lehota</label><div class="chips">${DMODES.map(([k, t]) => `<button data-emode="${k}" class="${ed.mode === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+        ${ed.mode === 'datum' ? `<label for="eun">Doručiť do</label><input id="eun" type="date" value="${esc(ed.until)}">` : ''}
+        ${ed.mode === 'ine' ? `<label for="ea">Počet dní</label><input id="ea" type="number" min="1" value="${esc(ed.amount)}">` : ''}`}
+      <div id="emsg" class="todo"></div>
+      <div class="row"><button class="btn sm" id="ex">Zrušiť</button><button class="btn" id="es">Uložiť zmeny</button></div></div>` : '';
     const acts = x.kind === 'spisy'
       ? `${x.done ? '' : `<button class="btn sm" data-ext="${x.id}">Predĺžiť</button>`}<button class="btn sm ${x.done ? '' : 'pri'}" data-done="${x.id}">${x.done ? 'Vrátiť medzi otvorené' : '✓ Vybavené'}</button>`
       : `<div class="segs">${DSTATES.map(([k, t]) => `<button class="${L.stateOf(x) === k ? 'on' : ''}" data-st="${x.id}:${k}">${t}</button>`).join('')}</div>`;
@@ -263,7 +297,7 @@ function renderLehoty() {
         <small>pridelené ${L.fmt(L.parse(x.date))} · ${how}<br>koniec: <b>${L.fmt(x.end)}</b>${ext}</small></div>
         <span class="badge ${cls}">${txt}</span></div>
       ${srv ? `<div class="srv">${srv}</div>` : ''}${warnExt}
-      <div class="acts">${acts}<button class="icon del" data-del="${x.id}" title="Zmazať" aria-label="Zmazať"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>${extForm}</div>`;
+      <div class="acts">${acts}<span class="ic2"><button class="icon edit" data-edit="${x.id}" title="Upraviť" aria-label="Upraviť"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg></button><button class="icon del" data-del="${x.id}" title="Zmazať" aria-label="Zmazať"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></span></div>${editForm || extForm}</div>`;
   }
 }
 
