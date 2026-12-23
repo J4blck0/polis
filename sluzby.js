@@ -21,6 +21,15 @@
   // Základné časy služieb (len typy s časom).
   const DEF_TIME = { D: ['07:00', '19:00'], N: ['19:00', '07:00'], '8': ['07:30', '15:30'] };
   const hasTime = t => !!DEF_TIME[t];
+  // Predvolený čas typu: vlastný (uložený používateľom) alebo základný. defs = { D: ['06:00','18:00'], … }
+  const okT = v => typeof v === 'string' && /^\d\d:\d\d$/.test(v);
+  const defTime = (t, defs) => { const d = defs && defs[t]; return DEF_TIME[t] && Array.isArray(d) && okT(d[0]) && okT(d[1]) ? [d[0], d[1]] : DEF_TIME[t]; };
+  // Uloží (alebo pri základnom čase zruší) vlastný predvolený čas typu.
+  function setDefTime(defs, t, from, to) {
+    if (!DEF_TIME[t] || !okT(from) || !okT(to)) return defs;
+    if (from === DEF_TIME[t][0] && to === DEF_TIME[t][1]) delete defs[t]; else defs[t] = [from, to];
+    return defs;
+  }
 
   const MONTHS = ['január', 'február', 'marec', 'apríl', 'máj', 'jún', 'júl', 'august', 'september', 'október', 'november', 'december'];
   const WD = ['Po', 'Ut', 'St', 'Št', 'Pi', 'So', 'Ne'];
@@ -73,15 +82,21 @@
     return data;
   }
   // Nastaví typ dňa. Čas: ak deň už mal rovnaký typ s časom, ostane; inak základný čas typu. Nadčas a poznámka ostávajú.
-  function setType(data, key, t, extra) {
+  function setType(data, key, t, extra, defs) {
     const old = data[key] || {};
     let from = '', to = '';
-    if (hasTime(t)) [from, to] = old.t === t && old.from && old.to ? [old.from, old.to] : DEF_TIME[t];
+    if (hasTime(t)) [from, to] = old.t === t && old.from && old.to ? [old.from, old.to] : defTime(t, defs);
     const patch = { t, from, to, sub: undefined, subTxt: undefined };
     if (t === '8' && extra) { patch.sub = extra.sub; patch.subTxt = extra.sub === 'X' ? (extra.subTxt || '').trim() || undefined : undefined; }
     return setDay(data, key, patch);
   }
   function setTime(data, key, from, to) { return setDay(data, key, { from, to }); }
+
+  // Hromadné mazanie: odstráni dni a vráti ich pôvodné záznamy (na „Vrátiť späť“).
+  function removeDays(data, keys) { const gone = {}; keys.forEach(k => { if (data[k]) { gone[k] = data[k]; delete data[k]; } }); return gone; }
+  function restoreDays(data, gone) { Object.keys(gone).forEach(k => { data[k] = gone[k]; }); return data; }
+  // Dni mesiaca, ktoré majú čo mazať (služba, nadčas alebo poznámka).
+  function filledDays(data, y, m) { const p = `${y}-${p2(m + 1)}-`; return Object.keys(data).filter(k => k.startsWith(p) && data[k] && (data[k].t || data[k].ot > 0 || data[k].n)).sort(); }
 
   // Prvý deň mesiaca bez služby (na pokračovanie plánovania); ak sú všetky vyplnené, prvý deň.
   function firstEmptyDay(data, y, m) {
@@ -93,18 +108,19 @@
     const y = +key.slice(0, 4), m = +key.slice(5, 7) - 1, d = +key.slice(8) + delta;
     return d < 1 || d > daysIn(y, m) ? null : iso(y, m, d);
   }
-  // Časy na rýchly výber pre typ: základný + uložené vlastné (bez duplicít).
-  function timesFor(t, custom) {
+  // Časy na rýchly výber pre typ: základný + vlastný predvolený + staršie uložené (bez duplicít).
+  function timesFor(t, custom, defs) {
     const out = hasTime(t) ? [DEF_TIME[t]] : [];
+    if (hasTime(t)) { const d = defTime(t, defs); if (!out.some(x => x[0] === d[0] && x[1] === d[1])) out.push(d); }
     (custom || []).filter(c => c.t === t).forEach(c => { if (!out.some(x => x[0] === c.from && x[1] === c.to)) out.push([c.from, c.to]); });
     return out;
   }
 
-  const api = { TYPES, MAIN, OTHER, SUB8, DEF_TIME, monthGrid, migrate, summary, setDay, setType, setTime, firstEmptyDay, stepDay, timesFor, label, code, iso };
+  const api = { TYPES, MAIN, OTHER, SUB8, DEF_TIME, defTime, setDefTime, monthGrid, migrate, summary, setDay, setType, setTime, removeDays, restoreDays, filledDays, firstEmptyDay, stepDay, timesFor, label, code, iso };
   if (typeof module !== 'undefined') { module.exports = api; return; }
 
   // ===== zobrazenie =====
-  const KEY = 'sluzby.v1', PK = 'sluzby.pre.v1';
+  const KEY = 'sluzby.v1', PK = 'sluzby.pre.v1', DK = 'sluzby.def.v1';
   let mem = {};
   const jget = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) || def; } catch (e) { return def; } };
   const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -112,15 +128,17 @@
   const save = d => { mem = d; jset(KEY, d); };
   const now = new Date();
   // pop = { k: deň, wiz: plánovanie mesiaca, step: '' | 'other' | '8', panel: '' | 'time' | 'extra', sub8: vybraný druh pri „Iné“ }
-  const S = { y: now.getFullYear(), m: now.getMonth(), pop: null };
+  const S = { y: now.getFullYear(), m: now.getMonth(), pop: null, del: null, undo: null };   // del = { sel: [kľúče] } v režime hromadného mazania; undo = { gone, n, timer }
+  let ASK = null;
   api.getDay = key => load()[key] || null;   // pre lehoty
   api.lastPlanned = () => { const d = load(); return Object.keys(d).filter(k => d[k].t).sort().pop() || null; };
-  api.KEYS = [KEY, PK];                       // všetky kľúče modulu (na úplné zmazanie dát)
-  api.reset = () => { mem = {}; S.pop = null; };
+  api.KEYS = [KEY, PK, DK];                       // všetky kľúče modulu (na úplné zmazanie dát)
+  api.reset = () => { mem = {}; S.pop = null; S.del = null; S.undo = null; };
 
   const pill = (e, big) => { const t = typeOf(e.t); return `<b style="background:${t.c};color:${t.fg}">${code(e)}${e.from && e.to ? `<small>${e.from}<br>${e.to}</small>` : ''}</b>`; };
 
-  api.render = function (view, esc) {
+  api.render = function (view, esc, ask) {
+    if (ask) ASK = ask;
     const data = load();
     const todayKey = iso(now.getFullYear(), now.getMonth(), now.getDate());
     const cells = monthGrid(S.y, S.m), sum = summary(data, S.y, S.m);
@@ -131,7 +149,7 @@
       if (!k) return '<div class="sc empty"></div>';
       const e = data[k] || {}, d = +k.slice(8);
       const t0 = Date.UTC(S.y, S.m, d), off = Lehoty.isOff(t0), hol = Lehoty.isHoliday(t0);
-      return `<button class="sc ${k === todayKey ? 'today' : ''} ${S.pop && S.pop.k === k ? 'sel' : ''}" data-d="${k}" title="${esc(label(e))}">
+      return `<button class="sc ${k === todayKey ? 'today' : ''} ${S.pop && S.pop.k === k ? 'sel' : ''} ${S.del && S.del.sel.includes(k) ? 'pick' : ''}" data-d="${k}" title="${esc(label(e))}">
         <i class="${hol ? 'hol' : off ? 'we' : ''}">${d}</i>
         ${e.t ? pill(e) : '<b class="none"></b>'}
         ${e.ot > 0 ? `<em>+${e.ot}h</em>` : ''}${e.n ? '<u>•</u>' : ''}</button>`;
@@ -141,19 +159,48 @@
     view.innerHTML = `
     <div class="mh"><button class="btn sm" id="pm" aria-label="Predchádzajúci mesiac">◀</button><b>${MONTHS[S.m]} ${S.y}</b><button class="btn sm" id="nm" aria-label="Ďalší mesiac">▶</button><button class="btn sm" id="tm">Dnes</button></div>
     <div class="cal">${WD.map(w => `<div class="wd">${w}</div>`).join('')}${cells.map(cell).join('')}</div>
-    <button class="btn" id="wiz">${filled ? '▶ Doplniť mesiac deň po dni' : '▶ Naplánovať mesiac deň po dni'}</button>
+    ${S.del ? delBar(data) : `<div class="row wizrow"><button class="btn" id="wiz">${filled ? '▶ Doplniť mesiac deň po dni' : '▶ Naplánovať mesiac deň po dni'}</button><button class="btn" id="dmode" style="flex:none" ${filled ? '' : 'disabled'}>🗑 Vymazať</button></div>`}
     <div class="card"><b>Súhrn: ${MONTHS[S.m]}</b><div class="sumg">${TYPES.filter(t => sum.counts[t.id]).map(t => `<span><i style="background:${t.c}"></i>${t.name}: <b>${sum.counts[t.id]}</b>${t.id === '8' && sub8 ? ` <small>(${sub8})</small>` : ''}</span>`).join('') || '<small>Zatiaľ nič naplánované.</small>'}${sum.overtime ? `<span>Nadčasy spolu: <b>${sum.overtime} h</b></span>` : ''}</div></div>
-    ${S.pop ? sheet(data, esc) : ''}`;
+    ${S.pop ? sheet(data, esc) : ''}
+    ${S.undo ? `<div class="snack" id="undo"><span>Vymazané: ${S.undo.n}</span><button id="undob">Vrátiť späť</button></div>` : ''}`;
 
-    const go = n => { S.m += n; if (S.m < 0) { S.m = 11; S.y--; } if (S.m > 11) { S.m = 0; S.y++; } S.pop = null; api.render(view, esc); };
+    const go = n => { S.m += n; if (S.m < 0) { S.m = 11; S.y--; } if (S.m > 11) { S.m = 0; S.y++; } S.pop = null; S.del = null; api.render(view, esc); };
     document.getElementById('pm').onclick = () => go(-1);
     document.getElementById('nm').onclick = () => go(1);
     document.getElementById('tm').onclick = () => { S.y = now.getFullYear(); S.m = now.getMonth(); S.pop = pop(todayKey, false); api.render(view, esc); };
-    document.getElementById('wiz').onclick = () => { S.pop = pop(firstEmptyDay(data, S.y, S.m), true); api.render(view, esc); };
-    view.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { S.pop = pop(b.dataset.d, false); api.render(view, esc); });
+    const rer = () => api.render(view, esc), $ = id => document.getElementById(id);
+    const wiz = $('wiz'); if (wiz) wiz.onclick = () => { S.pop = pop(firstEmptyDay(data, S.y, S.m), true); rer(); };
+    const dm = $('dmode'); if (dm) dm.onclick = () => { S.del = { sel: [] }; S.pop = null; rer(); };
+    if (S.del) {
+      const all = filledDays(data, S.y, S.m);
+      $('dall').onclick = () => { S.del.sel = S.del.sel.length === all.length ? [] : all.slice(); rer(); };
+      $('dcancel').onclick = () => { S.del = null; rer(); };
+      $('dgo').onclick = async () => {
+        const sel = S.del.sel.filter(k => data[k]), n = sel.length;
+        if (!n) return;
+        const q = `Vymazať ${n} ${n === 1 ? 'označenú službu' : n < 5 ? 'označené služby' : 'označených služieb'}?`;
+        if (!(ASK ? await ASK(q, 'Vymazať') : confirm(q))) return;
+        const d = load(), gone = removeDays(d, sel); save(d);
+        if (S.undo && S.undo.timer) clearTimeout(S.undo.timer);
+        S.undo = { gone, n, timer: setTimeout(() => { S.undo = null; const el = document.getElementById('undo'); if (el) el.remove(); }, 8000) };
+        S.del = null; rer();
+      };
+    }
+    const ub = $('undob'); if (ub) ub.onclick = () => { clearTimeout(S.undo.timer); save(restoreDays(load(), S.undo.gone)); S.undo = null; rer(); };
+    view.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
+      const k = b.dataset.d;
+      if (S.del) { if (data[k] && filledDays(data, S.y, S.m).includes(k)) { const i = S.del.sel.indexOf(k); if (i < 0) S.del.sel.push(k); else S.del.sel.splice(i, 1); rer(); } return; }
+      S.pop = pop(k, false); rer();
+    });
     if (S.pop) bindSheet(view, esc);
   };
   const pop = (k, wiz) => ({ k, wiz, step: '', panel: '', sub8: '' });
+
+  function delBar(data) {
+    const all = filledDays(data, S.y, S.m), n = S.del.sel.length;
+    return `<div class="card delbar"><b>Označ služby, ktoré chceš vymazať</b><p class="note" style="margin:4px 0 8px">Ťukni na dni v kalendári. Označené: <b>${n}</b> z ${all.length}.</p>
+      <div class="row"><button class="btn sm" id="dall">${n === all.length ? 'Zrušiť označenie' : 'Označiť všetko'}</button><button class="btn sm danger" id="dgo" ${n ? '' : 'disabled'}>Vymazať (${n})</button><button class="btn sm" id="dcancel">Zrušiť</button></div></div>`;
+  }
 
   function tbtn(t, attr, small, cur) {
     const x = typeOf(t);
@@ -162,8 +209,8 @@
 
   function sheet(data, esc) {
     const P = S.pop, k = P.k, e = data[k] || {}, dt = new Date(k + 'T00:00:00Z'), d = +k.slice(8), n = daysIn(S.y, S.m);
-    const custom = jget(PK, []);
-    const timeOf = t => e.t === t && e.from && e.to ? `${e.from}–${e.to}` : DEF_TIME[t] ? DEF_TIME[t].join('–') : '';
+    const custom = jget(PK, []), defs = jget(DK, {});
+    const timeOf = t => e.t === t && e.from && e.to ? `${e.from}–${e.to}` : DEF_TIME[t] ? defTime(t, defs).join('–') : '';
     let body;
     if (P.step === '8') {
       body = `<p class="sq">8-hodinová – o čo ide?</p>
@@ -181,10 +228,11 @@
         <button class="btn sm ${P.panel === 'time' ? 'pri' : ''}" id="ptime" ${hasTime(e.t) ? '' : 'disabled'}>🕒 Zmeniť čas</button>
         <button class="btn sm ${P.panel === 'extra' ? 'pri' : ''}" id="pextra">Nadčas / poznámka</button></div>`;
     const panel = P.panel === 'time' && hasTime(e.t) ? `<div class="mre">
-        <div class="chips">${timesFor(e.t, custom).map(([f, t], i) => `<button data-tm="${f}|${t}" class="${e.from === f && e.to === t ? 'on' : ''}">${f}–${t}</button>`).join('')}</div>
+        <div class="chips">${timesFor(e.t, custom, defs).map(([f, t], i) => `<button data-tm="${f}|${t}" class="${e.from === f && e.to === t ? 'on' : ''}">${f}–${t}</button>`).join('')}</div>
         <div class="row"><div><label for="tf">Od</label><input id="tf" type="time" value="${e.from || ''}"></div><div><label for="tt">Do</label><input id="tt" type="time" value="${e.to || ''}"></div></div>
-        <label class="chk"><input type="checkbox" id="sp"> Uložiť tento čas na rýchly výber (${typeOf(e.t).name})</label>
-        <button class="btn" id="usetime">Použiť čas</button></div>`
+        <label class="chk"><input type="checkbox" id="sp"> Nastaviť ako predvolený čas pre ${typeOf(e.t).name}</label>
+        <button class="btn" id="usetime">Použiť čas</button>
+        ${Object.keys(defs).length ? `<button class="btn sm wide" id="rsttime">↺ Vrátiť pôvodné časy (${Object.keys(DEF_TIME).map(t => `${typeOf(t).code} ${DEF_TIME[t].join('–')}`).join(', ')})</button>` : ''}</div>`
       : P.panel === 'extra' ? `<div class="mre">
         <div class="row"><div><label for="ot">Nadčas (hodiny)</label><input id="ot" inputmode="decimal" autocomplete="off" value="${e.ot ? String(e.ot).replace('.', ',') : ''}" placeholder="0"></div>
         <div><label for="nt">Poznámka</label><input id="nt" maxlength="80" value="${esc(e.n || '')}"></div></div>
@@ -211,27 +259,28 @@
     view.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
       const t = b.dataset.t;
       if (t === '8') { P.step = '8'; P.panel = ''; P.sub8 = ''; return rer(); }
-      save(setType(load(), k, t)); advance(view, esc);
+      save(setType(load(), k, t, undefined, jget(DK, {}))); advance(view, esc);
     });
     on('oth', () => { P.step = P.step === 'other' ? '' : 'other'; rer(); });
     view.querySelectorAll('[data-s8]').forEach(b => b.onclick = () => {
       const s = b.dataset.s8;
       if (s === 'X') { P.sub8 = 'X'; rer(); const i = $('s8t'); if (i) i.focus(); return; }
-      save(setType(load(), k, '8', { sub: s })); advance(view, esc);
+      save(setType(load(), k, '8', { sub: s }, jget(DK, {}))); advance(view, esc);
     });
-    on('s8ok', () => { save(setType(load(), k, '8', { sub: 'X', subTxt: $('s8t').value })); advance(view, esc); });
+    on('s8ok', () => { save(setType(load(), k, '8', { sub: 'X', subTxt: $('s8t').value }, jget(DK, {}))); advance(view, esc); });
     const s8t = $('s8t'); if (s8t) s8t.onkeydown = ev => { if (ev.key === 'Enter') $('s8ok').click(); };
     on('bk8', () => { P.step = ''; P.sub8 = ''; rer(); });
     on('ptime', () => { P.panel = P.panel === 'time' ? '' : 'time'; rer(); });
     on('pextra', () => { P.panel = P.panel === 'extra' ? '' : 'extra'; rer(); });
-    view.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { const [f, t] = b.dataset.tm.split('|'); $('tf').value = f; $('tt').value = t; });
+    view.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { const [f, t] = b.dataset.tm.split('|'); save(setTime(load(), k, f, t)); rer(); });
     on('usetime', () => {
       const from = $('tf').value, to = $('tt').value;
       if (!from || !to) return;
       save(setTime(load(), k, from, to));
-      if ($('sp').checked) { const t = load()[k].t, c = jget(PK, []); if (!c.some(x => x.t === t && x.from === from && x.to === to)) { c.push({ t, from, to }); jset(PK, c); } }
+      if ($('sp').checked) jset(DK, setDefTime(jget(DK, {}), load()[k].t, from, to));
       P.panel = ''; rer();
     });
+    on('rsttime', () => { localStorage.removeItem(DK); rer(); });
     on('useextra', () => {
       const ot = Math.max(0, parseFloat(String($('ot').value).replace(',', '.')) || 0), n = $('nt').value.trim();
       save(setDay(load(), k, { ot, n })); P.panel = ''; rer();

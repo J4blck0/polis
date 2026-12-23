@@ -1,5 +1,5 @@
 // Verzia appky: zvýš pri každej zmene spolu s ?v= v index.html (inak prehliadač ukazuje staré súbory).
-const VERSION = 64;            // číslo zostavenia (cache, ?v= v index.html, C v sw.js)
+const VERSION = 65;            // číslo zostavenia (cache, ?v= v index.html, C v sw.js)
 const MAJOR = 1;               // veľká verzia: pri veľkom update zvýšiť na 2 (zobrazuje sa 2.57 atď.)
 const VER = MAJOR + "." + VERSION;   // zobrazené číslo verzie
 const view = document.getElementById('view');
@@ -132,7 +132,7 @@ const modules = {
   domov: { title: 'Služobná pomôcka', render: () => Domov.render(view, esc, { go: show, lehoty: store.get(), Lehoty, Sluzby }) },
   zaloha: { title: 'Záloha a obnova', render: renderZaloha },
   nastavenia: { title: 'Nastavenia', render: renderNastavenia },
-  sluzby: { title: 'Plán služieb', render: () => Sluzby.render(view, esc) },
+  sluzby: { title: 'Plán služieb', render: () => Sluzby.render(view, esc, ask) },
   lehoty: { title: 'Lehoty', render: renderLehoty },
   zakony: { title: 'Zákony a pokuty', render: () => Zakony.render(view, esc) },
   kalk: { title: 'Pomôcky', render: () => Kalk.render(view, esc, t => { titleEl.textContent = t; }) }
