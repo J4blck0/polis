@@ -1,5 +1,5 @@
 // Verzia appky: zvýš pri každej zmene spolu s ?v= v index.html (inak prehliadač ukazuje staré súbory).
-const VERSION = 65;            // číslo zostavenia (cache, ?v= v index.html, C v sw.js)
+const VERSION = 68;            // číslo zostavenia (cache, ?v= v index.html, C v sw.js)
 const MAJOR = 1;               // veľká verzia: pri veľkom update zvýšiť na 2 (zobrazuje sa 2.57 atď.)
 const VER = MAJOR + "." + VERSION;   // zobrazené číslo verzie
 const view = document.getElementById('view');
@@ -152,7 +152,7 @@ function ask(text, ok) {
 
 // ===== Lehoty =====
 let sub = 'doruc';
-const LS = { mode: '14', ext: null, form: false, draft: null, edit: null, ed: null };   // edit = id upravovaného záznamu, ed = rozpísané hodnoty úpravy   // vybraná lehota vo formulári doručenky; id spisu s otvoreným predĺžením
+const LS = { mode: '14', ext: null, form: false, draft: null, edit: null, ed: null, open: [], tkEdit: null, tkd: {} };   // open = id kariet s rozbaleným detailom (úkony, poznámka), tkEdit = 'idZáznamu:idÚkonu', tkd = rozpísané nové úkony   // edit = id upravovaného záznamu, ed = rozpísané hodnoty úpravy   // vybraná lehota vo formulári doručenky; id spisu s otvoreným predĺžením
 const SUB = {
   doruc: { label: 'Doručenky', name: 'Názov písomnosti / číslo doručenky', ph: 'napr. Rozhodnutie č. 12/2026', date: 'Dátum pridelenia' },
   spisy: { label: 'Spisy', name: 'Číslo spisu', ph: 'napr. ČVS: ORP-123/2026', date: 'Dátum pridelenia spisu' }
@@ -257,27 +257,61 @@ function renderLehoty() {
   view.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
     if (await ask('Zmazať tento záznam?')) { store.set(store.get().filter(x => x.id != b.dataset.del)); rer(); }
   });
+  // úkony a poznámky
+  const stash = () => view.querySelectorAll('[data-tka]').forEach(i => { LS.tkd[i.dataset.tka] = i.value; });
+  const tkUpd = (id, fn) => { stash(); upd(id, fn); };
+  view.querySelectorAll('[data-tkopen]').forEach(b => b.onclick = () => { stash(); const id = b.dataset.tkopen, i = LS.open.indexOf(id); if (i < 0) LS.open.push(id); else LS.open.splice(i, 1); LS.tkEdit = null; rer(); });
+  const addTask = id => { const i = view.querySelector(`[data-tka="${id}"]`), t = i.value.trim(); if (!t) return i.focus(); delete LS.tkd[id]; i.value = ''; stash(); upd(id, it => { (it.tasks = it.tasks || []).push({ id: Date.now(), t, done: false }); }); };
+  view.querySelectorAll('[data-tkadd]').forEach(b => b.onclick = () => addTask(b.dataset.tkadd));
+  view.querySelectorAll('[data-tka]').forEach(i => i.onkeydown = ev => { if (ev.key === 'Enter') addTask(i.dataset.tka); });
+  const sp = v => v.split(':');
+  view.querySelectorAll('[data-tk]').forEach(c => c.onchange = () => { const [id, t] = sp(c.dataset.tk); tkUpd(id, it => { const k = (it.tasks || []).find(z => z.id == t); if (k) k.done = c.checked; }); });
+  view.querySelectorAll('[data-tkedit]').forEach(b => b.onclick = () => { stash(); LS.tkEdit = b.dataset.tkedit; rer(); const i = view.querySelector('[data-tkei]'); if (i) i.focus(); });
+  view.querySelectorAll('[data-tkex]').forEach(b => b.onclick = () => { stash(); LS.tkEdit = null; rer(); });
+  view.querySelectorAll('[data-tkes]').forEach(b => b.onclick = () => { const [id, t] = sp(b.dataset.tkes), v = view.querySelector('[data-tkei]').value.trim(); if (!v) return; LS.tkEdit = null; tkUpd(id, it => { const k = (it.tasks || []).find(z => z.id == t); if (k) k.t = v; }); });
+  view.querySelectorAll('[data-tkei]').forEach(i => i.onkeydown = ev => { if (ev.key === 'Enter') view.querySelector('[data-tkes]').click(); if (ev.key === 'Escape') view.querySelector('[data-tkex]').click(); });
+  view.querySelectorAll('[data-tkdel]').forEach(b => b.onclick = async () => { const [id, t] = sp(b.dataset.tkdel); if (await ask('Zmazať tento úkon?')) tkUpd(id, it => { it.tasks = (it.tasks || []).filter(z => z.id != t); }); });
+  view.querySelectorAll('[data-note]').forEach(a => a.oninput = () => { const arr = store.get(), it = arr.find(z => z.id == a.dataset.note); if (it) { it.note = a.value; store.set(arr); } });   // ukladá sa priebežne, bez prekreslenia
   function msg(id, t) { $(id).textContent = t; }
+
+  // Úkony a poznámka k záznamu: na karte stručný stav, detail sa rozbalí ťuknutím.
+  function tasksBlock(x) {
+    const spis = x.kind === 'spisy';   // úkony len pri spisoch, pri doručenkách iba poznámka
+    const tk = spis ? x.tasks || [] : [], dn = tk.filter(t => t.done).length, isOpen = LS.open.includes(String(x.id)), hasNote = !!(x.note && x.note.trim());
+    const sum = `<button class="tksum ${tk.length && dn === tk.length ? 'all' : ''}" data-tkopen="${x.id}" aria-expanded="${isOpen}"><span>${spis ? `${tk.length ? `☑ Úkony: <b>${dn}/${tk.length} hotovo</b>` : '☑ Úkony a poznámky'}${hasNote ? ' · 📝' : ''}` : hasNote ? '📝 Poznámka' : '📝 Pridať poznámku'}</span><i>${isOpen ? '▴' : '▾'}</i></button>`;
+    if (!isOpen) return sum;
+    const rows = !spis ? '' : tk.map(t => LS.tkEdit === `${x.id}:${t.id}`
+      ? `<div class="tkr"><input data-tkei="${x.id}:${t.id}" maxlength="120" value="${esc(t.t)}"><button class="btn sm pri" data-tkes="${x.id}:${t.id}" style="flex:none">OK</button><button class="btn sm" data-tkex="1" style="flex:none">✕</button></div>`
+      : `<div class="tkr ${t.done ? 'dn' : ''}"><label><input type="checkbox" data-tk="${x.id}:${t.id}" ${t.done ? 'checked' : ''}><span>${esc(t.t)}</span></label><button class="icon" data-tkedit="${x.id}:${t.id}" title="Upraviť úkon" aria-label="Upraviť úkon"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg></button><button class="icon" data-tkdel="${x.id}:${t.id}" title="Zmazať úkon" aria-label="Zmazať úkon"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>`).join('');
+    return `${sum}<div class="tkd">${!spis ? '' : `${rows || '<p class="note" style="margin:0 0 6px">Zatiaľ žiadne úkony.</p>'}
+      <div class="tkr add"><input data-tka="${x.id}" maxlength="120" placeholder="Nový úkon (napr. vypočuť svedka)" value="${esc(LS.tkd[x.id] || '')}"><button class="btn sm pri" data-tkadd="${x.id}" style="flex:none">+ Pridať</button></div>`}
+      <label for="nt${x.id}">Poznámka</label><textarea id="nt${x.id}" data-note="${x.id}" rows="3" maxlength="1000" placeholder="Voľná poznámka k záznamu">${esc(x.note || '')}</textarea></div>`;
+  }
 
   function card(x) {
     const ref = x.last != null ? Math.min(x.last, x.end) : x.end, refLeft = L.daysLeft(ref, today);
-    const cls = x.closed ? 'done' : x.mode === 'obratom' || x.left < 0 || refLeft <= 1 ? 'bad' : refLeft <= 5 ? 'warn' : '';
+    const cls = x.closed ? 'done' : x.mode === 'obratom' || x.left <= 3 ? 'bad' : x.left <= 7 ? 'warn' : '';   // farba podľa dní do konca lehoty
+    const sk = (n, a, b, c) => n === 1 ? a : n >= 2 && n <= 4 ? b : c;
     const txt = x.closed ? (x.kind === 'spisy' ? 'vybavené' : DSTATES.find(s => s[0] === L.stateOf(x))[1].toLowerCase())
-      : x.mode === 'obratom' ? 'obratom' : x.left < 0 ? `po lehote ${-x.left} d` : x.left === 0 ? 'dnes koniec' : `zostáva ${x.left} d`;
+      : x.mode === 'obratom' ? 'obratom' : x.left < 0 ? `po lehote ${-x.left} ${sk(-x.left, 'deň', 'dni', 'dní')}` : x.left === 0 ? 'dnes koniec lehoty' : `${sk(x.left, 'zostáva', 'zostávajú', 'zostáva')} ${x.left} ${sk(x.left, 'deň', 'dni', 'dní')}`;
     const how = x.kind === 'spisy' ? `${x.amount || 30} dní` : x.mode === 'obratom' ? 'obratom' : x.mode === 'datum' ? 'do dátumu' : `${x.amount} ${x.unit || 'dní'}`;
+    const ico = t => t === 'N' ? '🌙' : t === 'D' ? '☀️' : '🕗';
+    const tg = (t, c) => `<span class="tg ${c || ''}">${t}</span>`;
     let srv = '';
     if (!x.closed) {
-      if (x.mode === 'obratom') { const nx = L.nextWork(today, getDay); srv = nx != null ? `Najbližšia služba: <b>${L.fmtD(nx)}</b>` : 'Najbližšiu službu nemáš v pláne.'; }
+      const tags = [];
+      if (x.mode === 'obratom') { const nx = L.nextWork(today, getDay); tags.push(nx != null ? tg(`Najbližšia služba: <b>${L.fmtD(nx)}</b> ${ico(L.typeAt(getDay, nx))}`) : tg('Najbližšiu službu nemáš v pláne.', 'warn')); }
       else if (x.left >= 0) {
         const short = planEnd == null || planEnd < x.end;   // plán služieb nesiaha až po koniec lehoty
-        srv = x.last != null ? `Posledná ${short ? 'naplánovaná ' : ''}služba pred koncom: <b>${L.fmtD(x.last)}</b> ${esc(Sluzby.label(getDay(iso(x.last))).replace(/ \d.*$/, ''))}` : '<span class="todo">Do konca lehoty nemáš v pláne žiadnu službu.</span>';
-        if (x.last != null && L.typeAt(getDay, x.last) !== 'D') {
-          const ld = L.lastDay(x.end, today, getDay);
-          srv += `<br>${ld != null ? `Posledná denná pred koncom: <b>${L.fmtD(ld)}</b>` : '<span class="todo">Pred koncom lehoty nemáš dennú službu.</span>'}`;
-        }
-        if (short) srv += `<br><span class="todo">${planEnd == null ? 'Plán služieb je prázdny.' : `Plán služieb máš vyplnený len do ${L.fmt(planEnd)}.`}</span>`;
+        if (x.last != null) {
+          tags.push(tg(`Posl. ${short ? 'naplánovaná ' : ''}služba: <b>${L.fmtD(x.last)}</b> ${ico(L.typeAt(getDay, x.last))}`));
+          if (L.typeAt(getDay, x.last) !== 'D') { const ld = L.lastDay(x.end, today, getDay); tags.push(ld != null ? tg(`Posl. denná: <b>${L.fmtD(ld)}</b> ☀️`) : tg('Pred koncom nemáš dennú službu', 'warn')); }
+        } else tags.push(tg('Do konca lehoty nemáš v pláne službu', 'warn'));
+        if (short) tags.push(tg(planEnd == null ? 'Plán služieb je prázdny' : `Plán máš len do ${L.fmt(planEnd)}`, 'warn'));
       }
+      srv = tags.length ? `<div class="tags">${tags.join('')}</div>` : '';
     }
+    const due = x.closed ? '' : `<div class="due ${cls}"><div class="dl"><b>${txt}</b>${x.mode === 'obratom' ? '' : `<span>koniec: <b>${L.fmt(x.end)}</b></span>`}</div>${srv}</div>`;
     const ext = x.ext && x.ext.length ? `<br>Predĺžené ${x.ext.length}×: ${L.fmt(L.calEnd(x.date, x.amount || 30, 'dni'))} → ${x.ext.map(e => L.fmt(L.parse(e.to))).join(' → ')} <button class="lnk" data-undo="${x.id}">zrušiť posledné</button>` : '';
     const warnExt = x.kind === 'spisy' && !x.closed && x.left <= SPIS_WARN ? `<div class="hint">Ak to nestihneš, požiadaj nadriadeného o predĺženie včas (pred koncom lehoty).</div>` : '';
     const extForm = LS.ext == x.id ? `<div class="extf"><label>Predĺžené do</label><input id="ext" type="date" value="${iso(x.end + 14 * 86400000)}"><div id="lmsg" class="todo"></div><button class="btn" id="exs">Uložiť predĺženie</button></div>` : '';
@@ -296,9 +330,9 @@ function renderLehoty() {
       : `<div class="segs">${DSTATES.map(([k, t]) => `<button class="${L.stateOf(x) === k ? 'on' : ''}" data-st="${x.id}:${k}">${t}</button>`).join('')}</div>`;
     return `<div class="card item ${cls}">
       <div class="ih"><div><b>${esc(x.name)}</b>
-        <small>pridelené ${L.fmt(L.parse(x.date))} · ${how}<br>koniec: <b>${L.fmt(x.end)}</b>${ext}</small></div>
-        <span class="badge ${cls}">${txt}</span></div>
-      ${srv ? `<div class="srv">${srv}</div>` : ''}${warnExt}
+        <small>pridelené ${L.fmt(L.parse(x.date))} · ${how}${ext}</small></div>
+        ${x.closed ? `<span class="badge ${cls}">${txt}</span>` : ''}</div>
+      ${due}${warnExt}${tasksBlock(x)}
       <div class="acts">${acts}<span class="ic2"><button class="icon edit" data-edit="${x.id}" title="Upraviť" aria-label="Upraviť"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg></button><button class="icon del" data-del="${x.id}" title="Zmazať" aria-label="Zmazať"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></span></div>${editForm || extForm}</div>`;
   }
 }

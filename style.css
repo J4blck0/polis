@@ -263,3 +263,25 @@ input[type=file]{padding:8px;font-size:14px}
 .snack{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:616px;margin:0 auto;background:#222;color:#fff;border-radius:12px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:60;box-shadow:var(--sh)}
 .snack button{background:none;border:0;color:#9ecbff;font:inherit;font-weight:700;min-height:36px;padding:0 6px}
 .wizrow{display:flex;gap:8px;align-items:stretch}.wizrow #wiz{flex:1;width:auto;min-width:0;margin:0}.wizrow #dmode{width:auto;margin:0;white-space:nowrap}
+
+/* lehoty: prehľadná karta, úkony */
+.due{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--ok-soft);color:var(--ok);display:flex;flex-direction:column;gap:2px}
+.due b{font-size:24px;line-height:1.15}.due span{font-size:14px;color:var(--ink)}.due span b{font-size:inherit;color:var(--ink)}
+.due.warn{background:var(--warn-soft);color:var(--warn)}.due.bad{background:var(--bad-soft);color:var(--bad)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tg{padding:5px 10px;border-radius:16px;background:var(--soft);border:1px solid var(--line);font-size:13px;color:var(--ink)}.tg.warn{color:var(--warn);border-color:var(--warn)}
+.tksum{width:100%;margin-top:10px;min-height:42px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font:inherit;font-size:14px;display:flex;justify-content:space-between;align-items:center;text-align:left}
+.tksum.all{border-color:var(--ok);color:var(--ok)}.tksum i{font-style:normal;color:var(--mut)}
+.tkd{margin-top:8px;padding:8px 0 2px}
+.tkr{display:flex;align-items:center;gap:6px;margin-bottom:6px}.tkr label{flex:1;display:flex;align-items:flex-start;gap:10px;margin:0;min-height:40px;padding:6px 4px;font-size:15px;color:var(--ink);font-weight:400}
+.tkr label input{width:22px;height:22px;min-height:0;flex:none;margin-top:1px}
+.tkr.dn label span{text-decoration:line-through;color:var(--mut)}.tkr.dn label{opacity:.75}
+.tkr input:not([type=checkbox]){flex:1;min-width:0}
+
+/* štítky služieb vnútri farebného bloku, vpravo vedľa „zostáva X dní“ */
+.due{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px}
+.due .dl{display:flex;flex-direction:column;gap:2px}
+.due .tags{margin:0;flex-direction:column;align-items:flex-end;gap:4px;flex:1;min-width:140px}
+.due .tg{padding:3px 8px;font-size:12px;background:var(--card);white-space:nowrap}
+.due{flex-wrap:nowrap}.due b{font-size:22px}.due .dl{min-width:0}.due .tags{flex:0 0 auto;min-width:0}.due .tg{font-size:11.5px;padding:3px 7px}
+.due b{font-size:20px;white-space:nowrap}.due .dl span{white-space:nowrap}.due .tags{margin-left:auto}
