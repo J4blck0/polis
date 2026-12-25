@@ -1,5 +1,5 @@
 // Verzia appky: zvýš pri každej zmene spolu s ?v= v index.html (inak prehliadač ukazuje staré súbory).
-const VERSION = 69;            // číslo zostavenia (cache, ?v= v index.html, C v sw.js)
+const VERSION = 70;            // číslo zostavenia (cache, ?v= v index.html, C v sw.js)
 const MAJOR = 1;               // veľká verzia: pri veľkom update zvýšiť na 2 (zobrazuje sa 2.57 atď.)
 const VER = MAJOR + "." + VERSION;   // zobrazené číslo verzie
 const view = document.getElementById('view');
@@ -47,11 +47,11 @@ function renderNastavenia() {
   view.innerHTML = `
   <div class="card">
     <b>Zámok PIN</b>
-    <p class="note" style="margin:6px 0 0">${on ? 'PIN je <b>zapnutý</b>. Appka si pýta 4-miestny kód po otvorení a po návrate z pozadia.' : 'PIN je <b>vypnutý</b>. Môžeš si zapnúť 4-miestny kód, ktorý appku zamkne pred zvedavými očami.'}</p>
+    <p class="note" style="margin:6px 0 0">${on ? 'PIN je <b>zapnutý</b>. Appka si pýta 4-miestny kód po otvorení a po návrate z pozadia.' : 'PIN je <b>vypnutý</b>. Môžeš si zapnúť 4-miestny kód, ktorý appku zamkne.'}</p>
     ${on ? `<button class="btn" id="pchg">Zmeniť PIN</button><button class="btn sec" id="poff">Vypnúť PIN</button>
     <label for="pcas">Zamknúť po</label>
     <select id="pcas">${[[10, '10 sekundách na pozadí'], [60, '1 minúte na pozadí'], [300, '5 minútach na pozadí'], [900, '15 minútach na pozadí']].map(([v, t]) => `<option value="${v}"${v === s ? ' selected' : ''}>${t}</option>`).join('')}</select>` : '<button class="btn" id="pon">Zapnúť PIN</button>'}
-    <p class="note">PIN je len zámok proti zvedavým očiam, dáta v telefóne nie sú šifrované. Ak ho zabudneš, dá sa obnoviť len zmazaním všetkých dát v appke, preto si rob zálohy.</p>
+    <p class="note">Ak PIN zabudneš, dá sa obnoviť len zmazaním všetkých dát v appke, preto si rob zálohy.</p>
   </div>
   <div class="card">
     <b>Nefunguje niečo alebo máš nápad, čo pridať?</b>
