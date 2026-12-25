@@ -53,6 +53,7 @@
     Object.keys(data).forEach(k => {
       const e = data[k];
       if (e && (e.t === 'S' || e.t === 'T' || e.t === 'A')) { e.sub = e.t; e.t = '8'; }
+      if (e && e.sub === 'X' && e.subTxt && e.n === undefined) e.n = e.subTxt;   // vlastný druh 8-hodinovej je aj poznámka v kalendári
       if (e && DEF_TIME[e.t] && !(e.from && e.to)) [e.from, e.to] = DEF_TIME[e.t];   // čas má byť pod každou službou
     });
     return data;
@@ -88,6 +89,8 @@
     if (hasTime(t)) [from, to] = old.t === t && old.from && old.to ? [old.from, old.to] : defTime(t, defs);
     const patch = { t, from, to, sub: undefined, subTxt: undefined };
     if (t === '8' && extra) { patch.sub = extra.sub; patch.subTxt = extra.sub === 'X' ? (extra.subTxt || '').trim() || undefined : undefined; }
+    // Vlastný text pri „8-hodinová → Iné“ sa uloží aj ako poznámka (je vidno v kalendári); pri zmene druhu zmizne s ním.
+    if (patch.subTxt) patch.n = patch.subTxt; else if (old.subTxt && old.n === old.subTxt) patch.n = undefined;
     return setDay(data, key, patch);
   }
   function setTime(data, key, from, to) { return setDay(data, key, { from, to }); }
@@ -149,10 +152,10 @@
       if (!k) return '<div class="sc empty"></div>';
       const e = data[k] || {}, d = +k.slice(8);
       const t0 = Date.UTC(S.y, S.m, d), off = Lehoty.isOff(t0), hol = Lehoty.isHoliday(t0);
-      return `<button class="sc ${k === todayKey ? 'today' : ''} ${S.pop && S.pop.k === k ? 'sel' : ''} ${S.del && S.del.sel.includes(k) ? 'pick' : ''}" data-d="${k}" title="${esc(label(e) + (e.n ? ' · ' + e.n : ''))}">
+      return `<button class="sc ${k === todayKey ? 'today' : ''} ${S.pop && S.pop.k === k ? 'sel' : ''} ${S.del && S.del.sel.includes(k) ? 'pick' : ''}" data-d="${k}" title="${esc(label(e) + (e.n && e.n !== e.subTxt ? ' · ' + e.n : ''))}">
         <i class="${hol ? 'hol' : off ? 'we' : ''}">${d}</i>
-        ${e.t ? pill(e) : '<b class="none"></b>'}
-        ${e.n ? `<u>${esc(e.n)}</u>` : ''}</button>`;
+        ${e.n ? `<u>${esc(e.n)}</u>` : ''}
+        ${e.t ? pill(e) : '<b class="none"></b>'}</button>`;
     };
     const sub8 = Object.keys(sum.sub8).map(n => `${esc(n)} ${sum.sub8[n]}`).join(', ');
 
@@ -239,7 +242,7 @@
     return `<div class="modal" id="md"><div class="sheet">
       <div class="shh"><b>${WDLONG[dt.getUTCDay()]} ${d}. ${S.m + 1}. ${S.y}</b><button class="icon" id="sx" aria-label="Zavrieť">✕</button></div>
       ${P.wiz ? `<div class="pbar"><i style="width:${Math.round(d / n * 100)}%"></i></div><p class="note" style="margin:4px 0">Deň ${d} z ${n}</p>` : ''}
-      <p class="note" style="margin:2px 0 8px">Teraz: <b>${esc(label(e))}</b>${e.n ? ` · ${esc(e.n)}` : ''}</p>
+      <p class="note" style="margin:2px 0 8px">Teraz: <b>${esc(label(e))}</b>${e.n && e.n !== e.subTxt ? ` · ${esc(e.n)}` : ''}</p>
       ${body}${P.step === '8' ? '' : tools + panel}
       <div class="row foot">${P.wiz ? '<button class="btn sm" id="bk">◀ Späť</button><button class="btn sm" id="sk">Preskočiť ▶</button>' : ''}<button class="btn sm" id="clr">Vymazať deň</button></div>
     </div></div>`;
