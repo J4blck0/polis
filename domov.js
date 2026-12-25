@@ -44,11 +44,11 @@
   const dniText = n => n === 0 ? 'dnes' : n === 1 ? 'zajtra' : n >= 2 && n <= 4 ? `o ${n} dni` : `o ${n} dní`;
   const LAT = 48.7, LON = 19.15;   // stred Slovenska (orientačne)
 
-  // Nezaplatenka (bloková pokuta nezaplatená na mieste): vykonateľnosť 15 dní, DNES SA RÁTA AKO 1. DEŇ (zadávateľ).
+  // Nezaplatenka (bloková pokuta nezaplatená na mieste): vykonateľnosť 15 dní, DEŇ ULOŽENIA SA NERÁTA (dnes + 15; 24.12.2026 -> 8.1.2027 podľa služobného systému, zadávateľ 25. 12. 2026).
   // Ak 15. deň vyjde na víkend alebo sviatok, posúva sa na najbližší pracovný deň.
   const NEZAPL_DNI = 15;
   function nezaplatenka(T, L) {
-    let t = T + (NEZAPL_DNI - 1) * DAYMS;
+    let t = T + NEZAPL_DNI * DAYMS;
     while (L.isOff(t)) t += DAYMS;
     return t;
   }
@@ -73,7 +73,7 @@
     const T = L.todayUTC(), isoOf = t => new Date(t).toISOString().slice(0, 10);
 
     const hol = L.holidayName(T), nh = L.nextHoliday(T + (hol ? DAYMS : 0));
-    const nzT = nezaplatenka(T, L), nzShift = nzT !== T + (NEZAPL_DNI - 1) * DAYMS;
+    const nzT = nezaplatenka(T, L), nzShift = nzT !== T + NEZAPL_DNI * DAYMS;
     const nzpCard = `<div class="dv-line"><b>Vykonateľnosť BP</b><span>${L.fmtD(nzT)}${L.fmt(nzT).split('.')[2]}<br><small>15 dní od dnes${nzShift ? ' · posun na pracovný deň' : ''}</small></span></div>`;
     const svc = off => { const e = S.getDay(isoOf(T + off * DAYMS)); return e && e.t ? S.label(e) : null; };
     const svcRow = (lab, v, off) => `<div class="dv-sv"><small>${lab}</small><b>${v ? esc(v) : '<span class="muted">nezadané</span>'}</b></div>`;
