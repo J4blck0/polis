@@ -149,10 +149,10 @@
       if (!k) return '<div class="sc empty"></div>';
       const e = data[k] || {}, d = +k.slice(8);
       const t0 = Date.UTC(S.y, S.m, d), off = Lehoty.isOff(t0), hol = Lehoty.isHoliday(t0);
-      return `<button class="sc ${k === todayKey ? 'today' : ''} ${S.pop && S.pop.k === k ? 'sel' : ''} ${S.del && S.del.sel.includes(k) ? 'pick' : ''}" data-d="${k}" title="${esc(label(e))}">
+      return `<button class="sc ${k === todayKey ? 'today' : ''} ${S.pop && S.pop.k === k ? 'sel' : ''} ${S.del && S.del.sel.includes(k) ? 'pick' : ''}" data-d="${k}" title="${esc(label(e) + (e.n ? ' · ' + e.n : ''))}">
         <i class="${hol ? 'hol' : off ? 'we' : ''}">${d}</i>
         ${e.t ? pill(e) : '<b class="none"></b>'}
-        ${e.ot > 0 ? `<em>+${e.ot}h</em>` : ''}${e.n ? '<u>•</u>' : ''}</button>`;
+        ${e.n ? `<u>${esc(e.n)}</u>` : ''}</button>`;
     };
     const sub8 = Object.keys(sum.sub8).map(n => `${esc(n)} ${sum.sub8[n]}`).join(', ');
 
@@ -160,7 +160,7 @@
     <div class="mh"><button class="btn sm" id="pm" aria-label="Predchádzajúci mesiac">◀</button><b>${MONTHS[S.m]} ${S.y}</b><button class="btn sm" id="nm" aria-label="Ďalší mesiac">▶</button><button class="btn sm" id="tm">Dnes</button></div>
     <div class="cal">${WD.map(w => `<div class="wd">${w}</div>`).join('')}${cells.map(cell).join('')}</div>
     ${S.del ? delBar(data) : `<div class="row wizrow"><button class="btn" id="wiz">${filled ? '▶ Doplniť mesiac deň po dni' : '▶ Naplánovať mesiac deň po dni'}</button><button class="btn" id="dmode" style="flex:none" ${filled ? '' : 'disabled'}>🗑 Vymazať</button></div>`}
-    <div class="card"><b>Súhrn: ${MONTHS[S.m]}</b><div class="sumg">${TYPES.filter(t => sum.counts[t.id]).map(t => `<span><i style="background:${t.c}"></i>${t.name}: <b>${sum.counts[t.id]}</b>${t.id === '8' && sub8 ? ` <small>(${sub8})</small>` : ''}</span>`).join('') || '<small>Zatiaľ nič naplánované.</small>'}${sum.overtime ? `<span>Nadčasy spolu: <b>${sum.overtime} h</b></span>` : ''}</div></div>
+    <div class="card"><b>Súhrn: ${MONTHS[S.m]}</b><div class="sumg">${TYPES.filter(t => sum.counts[t.id]).map(t => `<span><i style="background:${t.c}"></i>${t.name}: <b>${sum.counts[t.id]}</b>${t.id === '8' && sub8 ? ` <small>(${sub8})</small>` : ''}</span>`).join('') || '<small>Zatiaľ nič naplánované.</small>'}</div></div>
     ${S.pop ? sheet(data, esc) : ''}
     ${S.undo ? `<div class="snack" id="undo"><span>Vymazané: ${S.undo.n}</span><button id="undob">Vrátiť späť</button></div>` : ''}`;
 
@@ -226,7 +226,7 @@
     }
     const tools = `<div class="row tools2">
         <button class="btn sm ${P.panel === 'time' ? 'pri' : ''}" id="ptime" ${hasTime(e.t) ? '' : 'disabled'}>🕒 Zmeniť čas</button>
-        <button class="btn sm ${P.panel === 'extra' ? 'pri' : ''}" id="pextra">Nadčas / poznámka</button></div>`;
+        <button class="btn sm ${P.panel === 'extra' ? 'pri' : ''}" id="pextra">📝 Poznámka</button></div>`;
     const panel = P.panel === 'time' && hasTime(e.t) ? `<div class="mre">
         <div class="chips">${timesFor(e.t, custom, defs).map(([f, t], i) => `<button data-tm="${f}|${t}" class="${e.from === f && e.to === t ? 'on' : ''}">${f}–${t}</button>`).join('')}</div>
         <div class="row"><div><label for="tf">Od</label><input id="tf" type="time" value="${e.from || ''}"></div><div><label for="tt">Do</label><input id="tt" type="time" value="${e.to || ''}"></div></div>
@@ -234,20 +234,21 @@
         <button class="btn" id="usetime">Použiť čas</button>
         ${Object.keys(defs).length ? `<button class="btn sm wide" id="rsttime">↺ Vrátiť pôvodné časy (${Object.keys(DEF_TIME).map(t => `${typeOf(t).code} ${DEF_TIME[t].join('–')}`).join(', ')})</button>` : ''}</div>`
       : P.panel === 'extra' ? `<div class="mre">
-        <div class="row"><div><label for="ot">Nadčas (hodiny)</label><input id="ot" inputmode="decimal" autocomplete="off" value="${e.ot ? String(e.ot).replace('.', ',') : ''}" placeholder="0"></div>
-        <div><label for="nt">Poznámka</label><input id="nt" maxlength="80" value="${esc(e.n || '')}"></div></div>
+        <label for="nt">Poznámka (krátka sa zobrazí v kalendári, napr. DBA)</label><input id="nt" maxlength="80" value="${esc(e.n || '')}">
         <button class="btn" id="useextra">Uložiť</button></div>` : '';
     return `<div class="modal" id="md"><div class="sheet">
       <div class="shh"><b>${WDLONG[dt.getUTCDay()]} ${d}. ${S.m + 1}. ${S.y}</b><button class="icon" id="sx" aria-label="Zavrieť">✕</button></div>
       ${P.wiz ? `<div class="pbar"><i style="width:${Math.round(d / n * 100)}%"></i></div><p class="note" style="margin:4px 0">Deň ${d} z ${n}</p>` : ''}
-      <p class="note" style="margin:2px 0 8px">Teraz: <b>${esc(label(e))}</b>${e.ot > 0 ? ` · nadčas ${e.ot} h` : ''}${e.n ? ` · ${esc(e.n)}` : ''}</p>
+      <p class="note" style="margin:2px 0 8px">Teraz: <b>${esc(label(e))}</b>${e.n ? ` · ${esc(e.n)}` : ''}</p>
       ${body}${P.step === '8' ? '' : tools + panel}
       <div class="row foot">${P.wiz ? '<button class="btn sm" id="bk">◀ Späť</button><button class="btn sm" id="sk">Preskočiť ▶</button>' : ''}<button class="btn sm" id="clr">Vymazať deň</button></div>
     </div></div>`;
   }
 
+  // Pri plánovaní deň po dni ostane „Iné“ rozbalené aj na ďalšom dni, kým ho používateľ sám nezavrie (dovolenka na viac dní).
+  const nextPop = (nx) => Object.assign(pop(nx, true), { step: S.pop.step === 'other' ? 'other' : '' });
   function advance(view, esc) {
-    if (S.pop.wiz) { const nx = stepDay(S.pop.k, 1); S.pop = nx ? pop(nx, true) : null; } else S.pop = null;
+    if (S.pop.wiz) { const nx = stepDay(S.pop.k, 1); S.pop = nx ? nextPop(nx) : null; } else S.pop = null;
     api.render(view, esc);
   }
 
@@ -282,10 +283,9 @@
     });
     on('rsttime', () => { localStorage.removeItem(DK); rer(); });
     on('useextra', () => {
-      const ot = Math.max(0, parseFloat(String($('ot').value).replace(',', '.')) || 0), n = $('nt').value.trim();
-      save(setDay(load(), k, { ot, n })); P.panel = ''; rer();
+      save(setDay(load(), k, { n: $('nt').value.trim() })); P.panel = ''; rer();
     });
-    on('bk', () => { const pv = stepDay(k, -1); if (pv) { S.pop = pop(pv, true); rer(); } });
+    on('bk', () => { const pv = stepDay(k, -1); if (pv) { S.pop = nextPop(pv); rer(); } });
     on('sk', () => advance(view, esc));
     on('clr', () => { const d = load(); delete d[k]; save(d); advance(view, esc); });
   }
